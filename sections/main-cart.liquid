@@ -5,16 +5,20 @@
     render 'contrast-override', background_color: section.settings.background_color, text_color: section.settings.text_color, section_id: section.id
   endif
 
+  assign moq_enabled = true
+  if settings.enable_wholesale_moq == false
+    assign moq_enabled = false
+  endif
   assign wholesale_min_threshold = 200000
   assign cart_total = cart.total_price
-  if cart_total < wholesale_min_threshold
-    assign threshold_diff = wholesale_min_threshold | minus: cart_total
-    assign progress_percent = cart_total | times: 100 | divided_by: wholesale_min_threshold
-    assign is_wholesale_met = false
-  else
+  if moq_enabled == false or cart_total >= wholesale_min_threshold
     assign threshold_diff = 0
     assign progress_percent = 100
     assign is_wholesale_met = true
+  else
+    assign threshold_diff = wholesale_min_threshold | minus: cart_total
+    assign progress_percent = cart_total | times: 100 | divided_by: wholesale_min_threshold
+    assign is_wholesale_met = false
   endif
 %}
 
@@ -187,27 +191,29 @@
           <div class="samyak-cart-summary-card">
             <h2 class="samyak-summary-title">ORDER SUMMARY</h2>
 
-            <!-- Wholesale MOQ Progress Tracker -->
-            <div class="samyak-cart-wholesale-bar" data-threshold="{{ wholesale_min_threshold }}" data-current="{{ cart_total }}">
-              <div class="samyak-cart-wholesale-header">
-                {% if is_wholesale_met %}
-                  <span class="samyak-cart-wholesale-status is-met">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    <strong>Wholesale Minimum (₹2,000) reached!</strong>
-                  </span>
-                {% else %}
-                  <span class="samyak-cart-wholesale-status">
-                    Wholesale MOQ: Add <strong>{{ threshold_diff | money }}</strong> more to reach <strong>₹2,000</strong>
-                  </span>
-                {% endif %}
+            {% if moq_enabled %}
+              <!-- Wholesale MOQ Progress Tracker -->
+              <div class="samyak-cart-wholesale-bar" data-threshold="{{ wholesale_min_threshold }}" data-current="{{ cart_total }}">
+                <div class="samyak-cart-wholesale-header">
+                  {% if is_wholesale_met %}
+                    <span class="samyak-cart-wholesale-status is-met">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                      <strong>Wholesale Minimum (₹2,000) reached!</strong>
+                    </span>
+                  {% else %}
+                    <span class="samyak-cart-wholesale-status">
+                      Wholesale MOQ: Add <strong>{{ threshold_diff | money }}</strong> more to reach <strong>₹2,000</strong>
+                    </span>
+                  {% endif %}
+                </div>
+                <div class="samyak-cart-wholesale-track" role="progressbar" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Wholesale minimum order progress">
+                  <div class="samyak-cart-wholesale-progress" style="width: {{ progress_percent }}%;"></div>
+                </div>
+                {% unless is_wholesale_met %}
+                  <p class="samyak-cart-wholesale-hint">Minimum order value of ₹2,000 required for wholesale dispatch &amp; GST invoicing.</p>
+                {% endunless %}
               </div>
-              <div class="samyak-cart-wholesale-track" role="progressbar" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Wholesale minimum order progress">
-                <div class="samyak-cart-wholesale-progress" style="width: {{ progress_percent }}%;"></div>
-              </div>
-              {% unless is_wholesale_met %}
-                <p class="samyak-cart-wholesale-hint">Minimum order value of ₹2,000 required for wholesale dispatch &amp; GST invoicing.</p>
-              {% endunless %}
-            </div>
+            {% endif %}
 
             <div class="samyak-summary-row">
               <span class="samyak-sum-label">Bag Subtotal</span>
@@ -1072,6 +1078,7 @@
 
 <script>
   (function() {
+    var moqEnabled = {% if settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
     var rawCartTotal = {{ cart.total_price }};
     var activeDiscountRate = 0; // 0.10 for 10%
     var activeCouponCode = '';
@@ -1233,7 +1240,7 @@
       var moqWarn = document.getElementById('samyak-cart-moq-warning');
       var checkoutBtn = document.getElementById('samyak-checkout-submit');
 
-      if (rawCartTotal >= 200000) {
+      if (!moqEnabled || rawCartTotal >= 200000) {
         if (moqProgress) moqProgress.style.width = '100%';
         if (moqStatus) {
           moqStatus.className = 'samyak-cart-wholesale-status is-met';
@@ -1266,7 +1273,7 @@
     var cartForm = document.getElementById('samyak-main-cart-form');
     if (cartForm) {
       cartForm.addEventListener('submit', function(e) {
-        if (rawCartTotal < 200000) {
+        if (moqEnabled && rawCartTotal < 200000) {
           e.preventDefault();
           e.stopPropagation();
           var warn = document.getElementById('samyak-cart-moq-warning');
@@ -1284,7 +1291,7 @@
     var checkoutBtn = document.getElementById('samyak-checkout-submit');
     if (checkoutBtn) {
       checkoutBtn.addEventListener('click', function(e) {
-        if (rawCartTotal < 200000) {
+        if (moqEnabled && rawCartTotal < 200000) {
           e.preventDefault();
           e.stopPropagation();
           var warn = document.getElementById('samyak-cart-moq-warning');

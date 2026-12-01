@@ -1332,9 +1332,10 @@
         }
         var lineTotal = rawPrice * qty;
 
-        // Wholesale threshold is ₹2,000 = 200,000 cents
-        if (lineTotal >= 200000) {
-          // Direct checkout allowed because this single item meets/exceeds ₹2,000
+        // Wholesale threshold is ₹2,000 = 200,000 cents (when MOQ is enabled)
+        var moqEnabled = {% if settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
+        if (!moqEnabled || lineTotal >= 200000) {
+          // Direct checkout allowed because MOQ is disabled or single item meets/exceeds ₹2,000
           window.location.href = '/cart/' + id + ':' + qty + '?checkout';
         } else {
           // Sub-MOQ: intercepted! Add to cart and open cart drawer to guide customer to reach ₹2,000 MOQ

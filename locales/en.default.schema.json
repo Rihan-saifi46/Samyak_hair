@@ -233,6 +233,7 @@
     "custom_liquid": "Add app snippets or other code to create advanced customizations. [Learn more](https://shopify.dev/docs/api/liquid)",
     "edit_button_style_in_theme_settings": "Edit primary and secondary button styles in [theme settings](/editor?context=theme&category=buttons)",
     "edit_input_field_in_theme_settings": "Edit input field in [theme settings](/editor?context=theme&category=input%20fields)",
+    "enable_wholesale_moq": "Requires a minimum order value of ₹2,000 before customers can proceed to checkout. Uncheck temporarily for low-value payment tests.",
     "edit_presets_in_theme_settings": "Edit presets in [theme settings](/editor?context=theme&category=typography)",
     "edit_variants_in_theme_settings": "Edit variant styling in [theme settings](/editor?context=theme&category=variant%20pickers)",
     "enable_filtering_info": "Customize filters with the [Search & Discovery app](https://help.shopify.com/manual/online-store/search-and-discovery/filters)",
@@ -856,6 +857,7 @@
     "drawer_borders": "Drawer border",
     "drop_shadow": "Drop shadow",
     "empty_cart_button_link": "Empty cart button link",
+    "enable_wholesale_moq": "Enable wholesale ₹2,000 MOQ",
     // Collection setting for products shown before search input
     "empty_state_collection": "Empty state collection",
     "empty_state_collection_info": "Shown before a search is entered",

@@ -9,42 +9,48 @@
 {% render 'cart-typography-styles' %}
 
 {%- liquid
+  assign moq_enabled = true
+  if settings.enable_wholesale_moq == false
+    assign moq_enabled = false
+  endif
   assign wholesale_min_threshold = 200000
   assign cart_total = cart.total_price
-  if cart_total < wholesale_min_threshold
-    assign threshold_diff = wholesale_min_threshold | minus: cart_total
-    assign progress_percent = cart_total | times: 100 | divided_by: wholesale_min_threshold
-    assign is_wholesale_met = false
-  else
+  if moq_enabled == false or cart_total >= wholesale_min_threshold
     assign threshold_diff = 0
     assign progress_percent = 100
     assign is_wholesale_met = true
+  else
+    assign threshold_diff = wholesale_min_threshold | minus: cart_total
+    assign progress_percent = cart_total | times: 100 | divided_by: wholesale_min_threshold
+    assign is_wholesale_met = false
   endif
 -%}
 
 <div class="cart-totals">
-  {% unless cart.empty? %}
-    <div class="cart-wholesale-bar" data-threshold="{{ wholesale_min_threshold }}" data-current="{{ cart_total }}">
-      <div class="cart-wholesale-bar__header">
-        {% if is_wholesale_met %}
-          <span class="cart-wholesale-bar__status cart-wholesale-bar__status--met">
-            <svg class="cart-wholesale-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            <strong>Wholesale Minimum Order (₹2,000) reached!</strong>
-          </span>
-        {% else %}
-          <span class="cart-wholesale-bar__status">
-            Wholesale MOQ: Add <strong>{{ threshold_diff | money }}</strong> more to reach <strong>₹2,000</strong>
-          </span>
-        {% endif %}
+  {% if moq_enabled %}
+    {% unless cart.empty? %}
+      <div class="cart-wholesale-bar" data-threshold="{{ wholesale_min_threshold }}" data-current="{{ cart_total }}">
+        <div class="cart-wholesale-bar__header">
+          {% if is_wholesale_met %}
+            <span class="cart-wholesale-bar__status cart-wholesale-bar__status--met">
+              <svg class="cart-wholesale-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <strong>Wholesale Minimum Order (₹2,000) reached!</strong>
+            </span>
+          {% else %}
+            <span class="cart-wholesale-bar__status">
+              Wholesale MOQ: Add <strong>{{ threshold_diff | money }}</strong> more to reach <strong>₹2,000</strong>
+            </span>
+          {% endif %}
+        </div>
+        <div class="cart-wholesale-bar__track" role="progressbar" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Wholesale minimum order progress">
+          <div class="cart-wholesale-bar__progress" style="width: {{ progress_percent }}%;"></div>
+        </div>
+        {% unless is_wholesale_met %}
+          <p class="cart-wholesale-bar__hint">Minimum order value of ₹2,000 required for wholesale dispatch & GST billing.</p>
+        {% endunless %}
       </div>
-      <div class="cart-wholesale-bar__track" role="progressbar" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Wholesale minimum order progress">
-        <div class="cart-wholesale-bar__progress" style="width: {{ progress_percent }}%;"></div>
-      </div>
-      {% unless is_wholesale_met %}
-        <p class="cart-wholesale-bar__hint">Minimum order value of ₹2,000 required for wholesale dispatch & GST billing.</p>
-      {% endunless %}
-    </div>
-  {% endunless %}
+    {% endunless %}
+  {% endif %}
   {% # We need to keep this node in place to allow morphing to work properly # %}
   <div class="cart-totals__original-container cart-primary-typography">
     {%- if cart.cart_level_discount_applications.size > 0 -%}

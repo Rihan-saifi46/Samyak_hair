@@ -1562,6 +1562,13 @@
         "default": true
       },
       {
+        "type": "checkbox",
+        "id": "enable_wholesale_moq",
+        "label": "t:settings.enable_wholesale_moq",
+        "info": "t:info.enable_wholesale_moq",
+        "default": true
+      },
+      {
         "type": "url",
         "id": "empty_cart_button_link",
         "label": "t:settings.empty_cart_button_link",
