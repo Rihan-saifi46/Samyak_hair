@@ -81,6 +81,12 @@
           class="samyak-pdp-img-wishlist-btn samyak-wishlist-btn"
           id="samyak-pdp-wishlist-btn"
           data-product-id="{{ product.id }}"
+          data-variant-id="{{ current_variant.id }}"
+          data-product-handle="{{ product.handle | escape }}"
+          data-product-title="{{ product.title | escape }}"
+          data-product-price="{{ current_variant.price | money | escape }}"
+          data-product-image="{% if featured_image %}{{ featured_image | image_url: width: 600 }}{% endif %}"
+          data-product-url="{{ product.url | escape }}"
           aria-label="Save to Wishlist"
           title="Save to Wishlist"
         >
@@ -290,7 +296,7 @@
           <div class="samyak-trust-badge">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <rect x="1" y="3" width="15" height="13"></rect>
-              <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
               <circle cx="5.5" cy="18.5" r="2.5"></circle>
               <circle cx="18.5" cy="18.5" r="2.5"></circle>
             </svg>
@@ -491,6 +497,12 @@
     z-index: 5;
     padding: 0;
     transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+
+  .samyak-pdp-img-wishlist-btn::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
   }
 
   .samyak-pdp-img-wishlist-btn:hover {
@@ -1170,11 +1182,22 @@
 
           var stockStatus = document.getElementById('samyak-pdp-stock-status');
           if (stockStatus) {
-            if (available) {
-              stockStatus.innerHTML = '<span class="samyak-stock-dot is-in-stock"></span> <span class="samyak-stock-text" id="samyak-stock-text">In Stock • Ready to dispatch (24–48 hrs)</span>';
-            } else {
-              stockStatus.innerHTML = '<span class="samyak-stock-dot is-out-of-stock"></span> <span class="samyak-stock-text" id="samyak-stock-text">Currently Out of Stock</span>';
+            var stockDot = stockStatus.querySelector('.samyak-stock-dot');
+            var stockText = document.getElementById('samyak-stock-text');
+            if (stockDot) {
+              stockDot.classList.toggle('is-in-stock', available);
+              stockDot.classList.toggle('is-out-of-stock', !available);
             }
+            if (stockText) {
+              stockText.textContent = available ? 'In Stock' : 'Out of Stock';
+            }
+          }
+
+          var pdpWishlistBtn = document.getElementById('samyak-pdp-wishlist-btn');
+          if (pdpWishlistBtn) {
+            if (variantId) pdpWishlistBtn.setAttribute('data-variant-id', variantId);
+            if (price) pdpWishlistBtn.setAttribute('data-product-price', price);
+            if (imgUrl) pdpWishlistBtn.setAttribute('data-product-image', imgUrl);
           }
 
           // Switch image if variant has image
@@ -1240,7 +1263,12 @@
           headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(function(res) {
-          return res.json();
+          return res.json().then(function(data) {
+            if (!res.ok) {
+              throw new Error((data && (data.description || data.message)) || 'Unable to add item to cart');
+            }
+            return data;
+          });
         })
         .then(function(data) {
           if (atcLabel) atcLabel.textContent = '✓ Added to Cart!';
@@ -1306,7 +1334,11 @@
         })
         .catch(function(err) {
           console.error('ATC error:', err);
-          form.submit();
+          if (atcLabel) atcLabel.textContent = (err && err.message) ? err.message : 'Unable to add';
+          if (atcBtn) atcBtn.disabled = false;
+          setTimeout(function() {
+            if (atcLabel) atcLabel.textContent = origText;
+          }, 2500);
         });
       });
     }
@@ -1355,7 +1387,12 @@
             }
           })
           .then(function(res) {
-            return res.json();
+            return res.json().then(function(data) {
+              if (!res.ok) {
+                throw new Error((data && (data.description || data.message)) || 'Unable to add item to cart');
+              }
+              return data;
+            });
           })
           .then(function(data) {
             buynowBtn.textContent = origText;
@@ -1394,8 +1431,11 @@
           })
           .catch(function(err) {
             console.error('Buy Now ATC error:', err);
-            buynowBtn.textContent = origText;
+            buynowBtn.textContent = (err && err.message) ? err.message : 'UNAVAILABLE';
             buynowBtn.disabled = false;
+            setTimeout(function() {
+              buynowBtn.textContent = origText;
+            }, 2500);
           });
         }
       });
@@ -1494,7 +1534,15 @@
         if (idx > -1) {
           list.splice(idx, 1);
         } else {
-          list.push(productId);
+          list.push({
+            id: String(productId),
+            variant_id: wishlistBtn.getAttribute('data-variant-id') || '',
+            handle: wishlistBtn.getAttribute('data-product-handle') || '',
+            title: wishlistBtn.getAttribute('data-product-title') || '',
+            price: wishlistBtn.getAttribute('data-product-price') || '',
+            image: wishlistBtn.getAttribute('data-product-image') || '',
+            url: wishlistBtn.getAttribute('data-product-url') || ''
+          });
         }
 
         saveWishlist(list);

@@ -2363,7 +2363,7 @@ footer.site {
 .product-card a[ref="productTitleLink"]:hover p,
 .product-card a[ref="productTitleLink"]:hover [role="heading"],
 .product-card .product-title a:hover {
-  color: #F1DBD5 !important;
+  color: #113B32 !important;
 }
 
 .product-card product-price,
@@ -2559,7 +2559,7 @@ button.samyak-hdr-search-btn:hover {
 
 .button-secondary:hover {
   border-color: #113B32 !important;
-  color: #F1DBD5 !important;
+  color: #113B32 !important;
   background-color: #FCFBF7 !important;
 }
 
@@ -2601,15 +2601,7 @@ dialog,
   border-color: #E2C7C0 !important;
 }
 
-/* Collection & Search Page: Remove sorting filter & image sizing (grid density) controls */
-.sorting-filter,
-.sorting-filter__container,
-sorting-component,
-.column-options-wrapper,
-.column-options,
-.facets__sorting {
-  display: none !important;
-}
+/* Collection & Search Page: Sorting and grid density follow merchant section settings (collection.json) */
 
 /* Force Cart Drawer Single Continuous Flow (All products in order, summary unpinned below products) */
 #cart-drawer dialog,

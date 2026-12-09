@@ -29,7 +29,7 @@
     href="{{ routes.search_url }}"
     class="samyak-mbn-item"
     aria-label="Search"
-    onclick="event.preventDefault(); var sm=document.querySelector('search-modal')||document.getElementById('search-modal')||document.querySelector('[id*=\'search\']'); if(sm&&typeof sm.open==='function'){sm.open();}else{window.location.href='{{ routes.search_url }}';}"
+    onclick="event.preventDefault(); var sm=document.querySelector('search-modal')||document.getElementById('search-modal')||document.querySelector('[id*=\'search\']'); if(sm&&typeof sm.showDialog==='function'){sm.showDialog();}else if(sm&&typeof sm.open==='function'){sm.open();}else{window.location.href='{{ routes.search_url }}';}"
   >
     <div class="samyak-mbn-icon">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -130,6 +130,7 @@
     body:has(theme-drawer#cart-drawer[open]) .samyak-mobile-bottom-nav,
     body:has(theme-drawer#cart-drawer.active) .samyak-mobile-bottom-nav,
     body:has(#samyak-quick-shop-modal.samyak-quick-shop-drawer--open) .samyak-mobile-bottom-nav,
+    body:has(#samyak-wishlist-drawer.is-open) .samyak-mobile-bottom-nav,
     body:has(#samyak-wishlist-drawer.is-active) .samyak-mobile-bottom-nav {
       transform: translateY(100%);
       pointer-events: none;

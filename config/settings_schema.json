@@ -2123,5 +2123,15 @@
         "default": "equal-width-buttons"
       }
     ]
+  },
+  {
+    "name": "t:names.social_media",
+    "settings": [
+      {
+        "type": "url",
+        "id": "social_instagram_link",
+        "label": "t:settings.instagram"
+      }
+    ]
   }
 ]

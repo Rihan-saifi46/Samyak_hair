@@ -41,7 +41,7 @@
 %}
 
 {% capture image %}
-  {%- if block.id == 'image_D9Urzz' or block_settings.image contains 'Samyak_Wholesale' or block_settings.image contains 'Samyak_Hair' -%}
+  {%- if block_settings.image contains 'Samyak_Wholesale' or block_settings.image contains 'Samyak_Hair' -%}
     <img
       src="{{ 'samyak-logo-emerald.jpg' | asset_url }}"
       alt="{{ shop.name | default: 'Samyak Hair Accessories' | escape }}"

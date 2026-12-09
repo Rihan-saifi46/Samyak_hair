@@ -1,0 +1,9 @@
+ignore:
+  - "_backup_pre_implementation/**"
+  - "_backup_pre_remediation_*/**"
+  - "AUDIT_REPORT/**"
+  - "COMPLETE_SITE_AUDIT/**"
+  - "REDESIGN_REPORT/**"
+  - "SITE_AUDIT/**"
+  - "scratch/**"
+  - "node_modules/**"

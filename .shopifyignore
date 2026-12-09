@@ -1,0 +1,26 @@
+# Exclude non-theme directories, backups, and local audit/dev artifacts from Shopify deployment
+.git/
+.git/**
+.vscode/
+.shopify/
+node_modules/
+
+# Theme backups (do not push backups to live Shopify theme)
+_backup_pre_implementation/
+_backup_pre_implementation/**
+_backup_pre_remediation_*/
+_backup_pre_remediation_*/**
+
+# Audit, test, scratch & documentation artifacts
+AUDIT_REPORT/
+AUDIT_REPORT/**
+COMPLETE_SITE_AUDIT/
+COMPLETE_SITE_AUDIT/**
+REDESIGN_REPORT/
+REDESIGN_REPORT/**
+SITE_AUDIT/
+SITE_AUDIT/**
+scratch/
+scratch/**
+*.md
+!README.md

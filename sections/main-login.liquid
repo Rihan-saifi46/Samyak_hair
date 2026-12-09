@@ -6,6 +6,58 @@
 
 <div class="samyak-login-section">
   <div class="samyak-login-container">
+    <!-- Password Recovery Card (Rendered first so recover_success is evaluated before login card) -->
+    <div id="samyak-customer-recover" class="samyak-auth-card" style="display: none;">
+      <div class="samyak-auth-logo-wrap">
+        <a href="{{ routes.root_url }}" aria-label="Samyak Hair Accessories">
+          <img
+            src="{{ 'samyak-logo-emerald.jpg' | asset_url }}"
+            alt="SAMYAK HAIR ACCESSORIES"
+            class="samyak-auth-logo-img"
+            width="180"
+            height="46"
+            loading="eager"
+          >
+        </a>
+      </div>
+      <div class="samyak-auth-header">
+        <h2 class="samyak-auth-title">Reset Your Password</h2>
+        <p class="samyak-auth-subtitle">We will send you an email to reset your account password</p>
+      </div>
+
+      {%- form 'recover_customer_password', class: 'samyak-auth-form' -%}
+        {%- assign recover_success = form.posted_successfully? -%}
+        {%- if form.errors -%}
+          <div class="samyak-auth-error" role="alert">
+            {{ form.errors | default_errors }}
+          </div>
+        {%- endif -%}
+
+        <div class="samyak-form-field">
+          <label for="RecoverEmail" class="samyak-field-label">Email Address</label>
+          <input
+            type="email"
+            name="email"
+            id="RecoverEmail"
+            autocorrect="off"
+            autocapitalize="off"
+            autocomplete="email"
+            class="samyak-field-input"
+            placeholder="e.g. boutique@domain.com"
+            required
+          >
+        </div>
+
+        <button type="submit" class="samyak-auth-submit-btn">
+          Submit
+        </button>
+
+        <div class="samyak-auth-footer">
+          <p><a href="#login" id="samyak-cancel-recover" class="samyak-auth-link">Cancel and return to Sign In</a></p>
+        </div>
+      {%- endform -%}
+    </div>
+
     <!-- Login Form Card -->
     <div id="samyak-customer-login" class="samyak-auth-card">
       <div class="samyak-auth-logo-wrap">
@@ -83,58 +135,6 @@
         <div class="samyak-auth-footer">
           <p>Don't have an account yet? <a href="{{ routes.account_register_url | default: '/account/register' }}" class="samyak-auth-link">Create Account</a></p>
           <p><a href="{{ routes.root_url }}" class="samyak-auth-link-back">&larr; Return to Store</a></p>
-        </div>
-      {%- endform -%}
-    </div>
-
-    <!-- Password Recovery Card (Initially Hidden) -->
-    <div id="samyak-customer-recover" class="samyak-auth-card" style="display: none;">
-      <div class="samyak-auth-logo-wrap">
-        <a href="{{ routes.root_url }}" aria-label="Samyak Hair Accessories">
-          <img
-            src="{{ 'samyak-logo-emerald.jpg' | asset_url }}"
-            alt="SAMYAK HAIR ACCESSORIES"
-            class="samyak-auth-logo-img"
-            width="180"
-            height="46"
-            loading="eager"
-          >
-        </a>
-      </div>
-      <div class="samyak-auth-header">
-        <h2 class="samyak-auth-title">Reset Your Password</h2>
-        <p class="samyak-auth-subtitle">We will send you an email to reset your account password</p>
-      </div>
-
-      {%- form 'recover_customer_password', class: 'samyak-auth-form' -%}
-        {%- assign recover_success = form.posted_successfully? -%}
-        {%- if form.errors -%}
-          <div class="samyak-auth-error" role="alert">
-            {{ form.errors | default_errors }}
-          </div>
-        {%- endif -%}
-
-        <div class="samyak-form-field">
-          <label for="RecoverEmail" class="samyak-field-label">Email Address</label>
-          <input
-            type="email"
-            name="email"
-            id="RecoverEmail"
-            autocorrect="off"
-            autocapitalize="off"
-            autocomplete="email"
-            class="samyak-field-input"
-            placeholder="e.g. boutique@domain.com"
-            required
-          >
-        </div>
-
-        <button type="submit" class="samyak-auth-submit-btn">
-          Submit
-        </button>
-
-        <div class="samyak-auth-footer">
-          <p><a href="#login" id="samyak-cancel-recover" class="samyak-auth-link">Cancel and return to Sign In</a></p>
         </div>
       {%- endform -%}
     </div>

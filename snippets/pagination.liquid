@@ -1,0 +1,107 @@
+{%- doc -%}
+  Renders accessible pagination controls matching Samyak account and collection styling.
+
+  @param {object} paginate - The Shopify paginate object from a {% paginate %} block
+{%- enddoc -%}
+
+{%- if paginate.pages > 1 -%}
+  <nav class="samyak-pagination" aria-label="{{ 'content.pagination.nav_label' | t }}">
+    <ul class="samyak-pagination__list" role="list">
+      {%- if paginate.previous -%}
+        <li>
+          <a
+            href="{{ paginate.previous.url }}"
+            class="samyak-pagination__link samyak-pagination__link--nav"
+            aria-label="{{ 'content.pagination.previous' | t }}"
+          >
+            &lsaquo; {{ 'content.pagination.previous' | t }}
+          </a>
+        </li>
+      {%- endif -%}
+
+      {%- for part in paginate.parts -%}
+        <li>
+          {%- if part.is_link -%}
+            <a
+              href="{{ part.url }}"
+              class="samyak-pagination__link"
+              aria-label="{{ 'content.pagination.page' | t: page: part.title }}"
+            >
+              {{- part.title -}}
+            </a>
+          {%- elsif part.title == paginate.current_page -%}
+            <span class="samyak-pagination__link is-current" aria-current="page">
+              {{- part.title -}}
+            </span>
+          {%- else -%}
+            <span class="samyak-pagination__ellipsis" aria-hidden="true">{{ part.title }}</span>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+
+      {%- if paginate.next -%}
+        <li>
+          <a
+            href="{{ paginate.next.url }}"
+            class="samyak-pagination__link samyak-pagination__link--nav"
+            aria-label="{{ 'content.pagination.next' | t }}"
+          >
+            {{ 'content.pagination.next' | t }} &rsaquo;
+          </a>
+        </li>
+      {%- endif -%}
+    </ul>
+  </nav>
+{%- endif -%}
+
+{% stylesheet %}
+  .samyak-pagination {
+    margin-top: 24px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .samyak-pagination__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .samyak-pagination__link,
+  .samyak-pagination__ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    border: 1px solid #E4E0D6;
+    background: #FFFFFF;
+    color: #113B32;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .samyak-pagination__link:hover {
+    background: #F6F4EE;
+    border-color: #113B32;
+  }
+
+  .samyak-pagination__link.is-current {
+    background: #113B32;
+    border-color: #113B32;
+    color: #FFFFFF;
+  }
+
+  .samyak-pagination__ellipsis {
+    border-color: transparent;
+    background: transparent;
+  }
+{% endstylesheet %}

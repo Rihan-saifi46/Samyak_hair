@@ -107,7 +107,23 @@
       container-name: product-grid;
     "
   >
-    {% if products.size == 0 %}
+    {% liquid
+      assign has_active_filters = false
+      for filter in collection.filters
+        if filter.active_values.size > 0 or filter.min_value.value != blank or filter.max_value.value != blank
+          assign has_active_filters = true
+          break
+        endif
+      endfor
+    %}
+    {% if products.size == 0 and has_active_filters %}
+      <div class="main-collection-grid__empty" style="text-align:center;padding:48px 20px;">
+        <h2 style="font-size:20px;color:#113B32;margin:0 0 8px;">{{ 'content.no_products_found' | t }}</h2>
+        <p style="font-size:14px;color:#5C615E;margin:0 0 18px;">
+          {{ 'content.use_fewer_filters_html' | t: link: collection.url, class: 'link' }}
+        </p>
+      </div>
+    {% elsif products.size == 0 %}
       {% render 'product-card-styles' %}
       {% render 'text-block-styles' %}
       {% render 'price-styles' %}

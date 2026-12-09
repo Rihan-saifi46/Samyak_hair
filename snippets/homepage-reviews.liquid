@@ -1,204 +1,82 @@
 {% doc %}
-  Renders the customer reviews moving carousel for Samyak Hair Accessories wholesale homepage.
-  Features a smooth continuous horizontal moving carousel inspired by Swastik Jewels,
-  with pause-on-hover, touch friendliness, and clearly labeled sample reviews.
+  Renders the verified storewide customer reviews section for Samyak Hair Accessories.
+  Integrates with Judge.me storefront metafields and displays an authentic
+  empty-state notice when no live verified reviews are published yet.
 {% enddoc %}
+
+{% liquid
+  assign jdgm_reviews_html = shop.metafields.judgeme.all_reviews
+  assign jdgm_rating = shop.metafields.judgeme.all_reviews_rating
+  assign jdgm_count_raw = shop.metafields.judgeme.all_reviews_count.value | default: shop.metafields.judgeme.all_reviews_count | default: 0
+  assign jdgm_count = jdgm_count_raw | plus: 0
+%}
 
 <div class="samyak-reviews-section" id="reviews-section" aria-labelledby="customer-reviews-title">
   <div class="samyak-reviews-header-wrap">
-    <span class="samyak-section-eyebrow">VERIFIED BUYER FEEDBACK · SAMPLE CONTENT</span>
+    <span class="samyak-section-eyebrow">VERIFIED BUYER FEEDBACK</span>
     <h2 class="samyak-section-title" id="customer-reviews-title">Customer Reviews</h2>
-    <p class="samyak-section-subtitle">What boutique owners and hair accessory retailers across India say about our quality</p>
+    <p class="samyak-section-subtitle">
+      {% if jdgm_count > 0 and jdgm_rating != blank %}
+        Rated {{ jdgm_rating }} out of 5 based on {{ jdgm_count }} verified wholesale orders
+      {% else %}
+        Verified feedback from boutique owners and hair accessory retailers across India
+      {% endif %}
+    </p>
   </div>
 
-  <div class="samyak-reviews-marquee-container" tabindex="0" aria-label="Customer reviews moving carousel. Hover or focus to pause.">
-    <div class="samyak-reviews-track">
-      {% comment %} Set 1 of Sample Review Cards {% endcomment %}
-      <article class="samyak-review-card">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars" aria-label="5 out of 5 stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “The Korean metal claw clips and pearl pins arrived in pristine condition. Zero transit breakage and the clip spring tension is incredibly strong. Our boutique customers loved them!”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">A</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Arun Raj</h3>
-            <p class="samyak-review-location">Boutique Owner · Chennai</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      <article class="samyak-review-card">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars" aria-label="5 out of 5 stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “The low ₹2,000 minimum wholesale order allowed us to test multiple varieties without capital risk. Satin scrunchies and rhinestone clips sold out within three days!”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">K</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Komal Sharma</h3>
-            <p class="samyak-review-location">Retailer · New Delhi</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      <article class="samyak-review-card">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars" aria-label="5 out of 5 stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “Finish and polish on the crystal combs are top quality, comparable to luxury import pieces. Very fast dispatch from Delhi warehouse with continuous tracking.”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">M</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Meera Nair</h3>
-            <p class="samyak-review-location">Salon & Accessories · Kochi</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      <article class="samyak-review-card">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars" aria-label="5 out of 5 stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “Proper B2B tax invoice provided with input GST credit immediately. Packing was secure in sturdy master boxes. Reordering our 5th lot this month.”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">R</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Rajesh Gupta</h3>
-            <p class="samyak-review-location">Wholesale Reseller · Jaipur</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      <article class="samyak-review-card">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars" aria-label="5 out of 5 stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “The bridal hair combs and floral hairpins have fantastic margins. WhatsApp support responded promptly with current catalog availability.”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">P</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Pooja Patel</h3>
-            <p class="samyak-review-location">Bridal Accessories · Ahmedabad</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      {% comment %} Set 2 (Identical Duplicate for Seamless Infinite Moving Carousel Loop) {% endcomment %}
-      <article class="samyak-review-card" aria-hidden="true">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “The Korean metal claw clips and pearl pins arrived in pristine condition. Zero transit breakage and the clip spring tension is incredibly strong. Our boutique customers loved them!”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">A</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Arun Raj</h3>
-            <p class="samyak-review-location">Boutique Owner · Chennai</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      <article class="samyak-review-card" aria-hidden="true">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “The low ₹2,000 minimum wholesale order allowed us to test multiple varieties without capital risk. Satin scrunchies and rhinestone clips sold out within three days!”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">K</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Komal Sharma</h3>
-            <p class="samyak-review-location">Retailer · New Delhi</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      <article class="samyak-review-card" aria-hidden="true">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “Finish and polish on the crystal combs are top quality, comparable to luxury import pieces. Very fast dispatch from Delhi warehouse with continuous tracking.”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">M</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Meera Nair</h3>
-            <p class="samyak-review-location">Salon & Accessories · Kochi</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      <article class="samyak-review-card" aria-hidden="true">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “Proper B2B tax invoice provided with input GST credit immediately. Packing was secure in sturdy master boxes. Reordering our 5th lot this month.”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">R</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Rajesh Gupta</h3>
-            <p class="samyak-review-location">Wholesale Reseller · Jaipur</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
-
-      <article class="samyak-review-card" aria-hidden="true">
-        <div class="samyak-review-card-top">
-          <div class="samyak-review-stars">★★★★★</div>
-          <span class="samyak-review-badge">✓ Verified Buyer</span>
-        </div>
-        <p class="samyak-review-text">
-          “The bridal hair combs and floral hairpins have fantastic margins. WhatsApp support responded promptly with current catalog availability.”
-        </p>
-        <div class="samyak-review-author">
-          <span class="samyak-review-avatar">P</span>
-          <div class="samyak-review-info">
-            <h3 class="samyak-review-name">Pooja Patel</h3>
-            <p class="samyak-review-location">Bridal Accessories · Ahmedabad</p>
-          </div>
-        </div>
-        <div class="samyak-review-sample-tag">[Sample Testimonial]</div>
-      </article>
+  {% if jdgm_reviews_html != blank %}
+    <div class="samyak-reviews-live-widget">
+      <div class="jdgm-widget jdgm-all-reviews-widget">
+        {{ shop.metafields.judgeme.all_reviews_header }}
+        {{ jdgm_reviews_html }}
+      </div>
     </div>
-  </div>
+  {% else %}
+    <div class="samyak-reviews-empty-state">
+      <div class="samyak-review-card samyak-review-card--empty">
+        <div class="samyak-review-card-top">
+          <div class="samyak-review-stars" aria-hidden="true">
+            {%- for i in (1..5) -%}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C59B42" stroke-width="1.8" style="display:inline-block;margin-right:2px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            {%- endfor -%}
+          </div>
+          <span class="samyak-review-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Judge.me Verified
+          </span>
+        </div>
+        <p class="samyak-review-text" style="font-style:normal;text-align:center;">
+          Verified wholesale buyer reviews will appear here automatically once published through Judge.me.
+        </p>
+        <div class="samyak-review-author" style="justify-content:center;">
+          <a href="{{ routes.all_products_collection_url }}" style="color:#113B32;font-weight:600;font-size:13px;text-decoration:underline;">
+            Browse Wholesale Catalog
+          </a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
 </div>
 
 <style>
+  .samyak-reviews-empty-state {
+    display: flex;
+    justify-content: center;
+    padding-inline: 20px;
+  }
+
+  .samyak-review-card--empty {
+    width: min(520px, 100%);
+    flex: 0 1 520px;
+  }
+
+  .samyak-reviews-live-widget {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-inline: 20px;
+    box-sizing: border-box;
+  }
+
   .samyak-reviews-section {
     background: #FAF8F5;
     padding-block: clamp(48px, 6vw, 76px);

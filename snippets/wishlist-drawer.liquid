@@ -356,6 +356,23 @@
   (function() {
     var WISHLIST_KEY = 'samyak_wishlist';
 
+    function escapeHtml(val) {
+      return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(val, fallback) {
+      var str = String(val == null ? '' : val).trim();
+      if (!str) return fallback || '#';
+      if (str.charAt(0) === '/' && str.charAt(1) !== '/') return str;
+      if (/^https?:\/\//i.test(str)) return str;
+      return fallback || '#';
+    }
+
     function getWishlist() {
       try {
         var raw = localStorage.getItem(WISHLIST_KEY);
@@ -420,27 +437,34 @@
       var html = '';
       for (var i = 0; i < list.length; i++) {
         var item = list[i];
-        var id = typeof item === 'object' && item !== null ? item.id : String(item);
-        var title = (typeof item === 'object' && item !== null && item.title) ? item.title : 'Wholesale Hair Accessory';
-        var price = (typeof item === 'object' && item !== null && item.price) ? item.price : '';
-        var img = (typeof item === 'object' && item !== null && item.image) ? item.image : '';
-        var url = (typeof item === 'object' && item !== null && item.url) ? item.url : (item.handle ? '/products/' + item.handle : '#');
+        var id = typeof item === 'object' && item !== null ? String(item.id || '') : String(item);
+        var title = (typeof item === 'object' && item !== null && item.title) ? String(item.title) : 'Wholesale Hair Accessory';
+        var price = (typeof item === 'object' && item !== null && item.price) ? String(item.price) : '';
+        var img = safeUrl(typeof item === 'object' && item !== null ? item.image : '', '');
+        var rawUrl = (typeof item === 'object' && item !== null && item.url) ? item.url : (typeof item === 'object' && item !== null && item.handle ? '/products/' + item.handle : '');
+        var url = safeUrl(rawUrl, '#');
 
-        html += '<div class="samyak-wl-item" data-wishlist-id="' + id + '">';
+        var safeId = escapeHtml(id);
+        var safeTitle = escapeHtml(title);
+        var safePrice = escapeHtml(price);
+        var safeImg = escapeHtml(img);
+        var safeHref = escapeHtml(url);
+
+        html += '<div class="samyak-wl-item" data-wishlist-id="' + safeId + '">';
         if (img) {
-          html += '<a href="' + url + '"><img src="' + img + '" alt="' + title.replace(/"/g, '&quot;') + '" class="samyak-wl-thumb" loading="lazy"></a>';
+          html += '<a href="' + safeHref + '"><img src="' + safeImg + '" alt="' + safeTitle + '" class="samyak-wl-thumb" loading="lazy"></a>';
         } else {
           html += '<div class="samyak-wl-thumb" style="display:flex;align-items:center;justify-content:center;color:#C5A280;">' +
                   '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>' +
                   '</div>';
         }
         html += '<div class="samyak-wl-item-details">';
-        html += '<a href="' + url + '" class="samyak-wl-item-title">' + title + '</a>';
+        html += '<a href="' + safeHref + '" class="samyak-wl-item-title">' + safeTitle + '</a>';
         if (price) {
-          html += '<div class="samyak-wl-item-price">' + price + '</div>';
+          html += '<div class="samyak-wl-item-price">' + safePrice + '</div>';
         }
         html += '</div>';
-        html += '<button type="button" class="samyak-wl-remove-btn" data-remove-id="' + id + '" aria-label="Remove ' + title.replace(/"/g, '&quot;') + ' from wishlist" title="Remove">&times;</button>';
+        html += '<button type="button" class="samyak-wl-remove-btn" data-remove-id="' + safeId + '" aria-label="Remove ' + safeTitle + ' from wishlist" title="Remove">&times;</button>';
         html += '</div>';
       }
 
@@ -522,28 +546,29 @@
           buyAllBtn.disabled = true;
           buyAllBtn.innerHTML = '<span>ADDING ALL TO BAG...</span>';
 
-          // Resolve all variant IDs
+          // Resolve all available variant IDs
           var promises = list.map(function(item) {
-            if (typeof item === 'object' && item !== null && item.variant_id) {
-              return Promise.resolve({ id: Number(item.variant_id), quantity: 1 });
-            }
+            var storedVarId = (typeof item === 'object' && item !== null && item.variant_id) ? Number(item.variant_id) : NaN;
             if (typeof item === 'object' && item !== null && item.handle) {
-              return fetch('/products/' + item.handle + '.js')
+              return fetch('/products/' + encodeURIComponent(item.handle) + '.js')
                 .then(function(res) {
                   if (!res.ok) throw new Error('Product fetch failed');
                   return res.json();
                 })
                 .then(function(prod) {
-                  var vId = (prod.variants && prod.variants.length > 0) ? prod.variants[0].id : null;
-                  return vId ? { id: vId, quantity: 1 } : null;
+                  var variants = Array.isArray(prod && prod.variants) ? prod.variants : [];
+                  if (!isNaN(storedVarId) && storedVarId > 0) {
+                    var matched = variants.find(function(v) { return Number(v.id) === storedVarId && v.available; });
+                    if (matched) return { id: matched.id, quantity: 1 };
+                  }
+                  var availVariant = variants.find(function(v) { return v.available; });
+                  return availVariant ? { id: availVariant.id, quantity: 1 } : null;
                 })
                 .catch(function() {
-                  var numericId = Number(item.id);
-                  return !isNaN(numericId) ? { id: numericId, quantity: 1 } : null;
+                  return (!isNaN(storedVarId) && storedVarId > 0) ? { id: storedVarId, quantity: 1 } : null;
                 });
             }
-            var idNum = typeof item === 'object' && item !== null ? Number(item.id) : Number(item);
-            return Promise.resolve(!isNaN(idNum) ? { id: idNum, quantity: 1 } : null);
+            return Promise.resolve((!isNaN(storedVarId) && storedVarId > 0) ? { id: storedVarId, quantity: 1 } : null);
           });
 
           Promise.all(promises).then(function(results) {

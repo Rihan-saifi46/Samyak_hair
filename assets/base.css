@@ -1346,6 +1346,11 @@ summary:hover {
 
 .shopify-policy__container {
   padding-block: var(--padding-xl);
+  text-align: start;
+}
+
+.shopify-policy__container .shopify-policy__title {
+  text-align: start;
 }
 
 /* Radio buttons and checkboxes - shared base styles */

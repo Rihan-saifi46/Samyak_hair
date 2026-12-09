@@ -1,8 +1,8 @@
-{%- doc -%}
+{% comment %}
   Renders the customer reviews section for the product details page.
-  Follows Shopify review app standards and provides an authentic empty state
-  when genuine customer review data is not yet present.
-{%- enddoc -%}
+  Follows Shopify review app standards (Judge.me integration) and provides
+  an authentic empty state when genuine customer review data is not yet present.
+{% endcomment %}
 
 <div
   class="section samyak-reviews-section-wrapper"
@@ -14,14 +14,47 @@
     padding-block-end: {{ section.settings.padding_block_end }}px;
   "
 >
-  {% render 'homepage-reviews' %}
-
   {% liquid
     assign product_obj = closest.product | default: product
+    assign judgeme_widget = product_obj.metafields.judgeme.widget
   %}
-  <!-- Standard Shopify Product Review App Hook if app is active -->
-  <div id="shopify-product-reviews" data-id="{{ product_obj.id }}">
-    {{ product_obj.metafields.spr.reviews }}
+
+  <div class="samyak-reviews-container">
+    <div class="samyak-section-golden-heading">
+      <span class="samyak-golden-line"></span>
+      <h2 class="samyak-golden-title">Customer Reviews</h2>
+      <span class="samyak-golden-line"></span>
+    </div>
+
+    {% if judgeme_widget != blank %}
+      <div
+        id="judgeme_product_reviews"
+        class="jdgm-widget jdgm-review-widget"
+        data-product-title="{{ product_obj.title | escape }}"
+        data-id="{{ product_obj.id }}"
+      >
+        {{ judgeme_widget }}
+      </div>
+    {% else %}
+      <div
+        id="judgeme_product_reviews"
+        class="jdgm-widget jdgm-review-widget"
+        data-product-title="{{ product_obj.title | escape }}"
+        data-id="{{ product_obj.id }}"
+      >
+        <div class="samyak-reviews-empty-box">
+          <div class="samyak-empty-stars-row" aria-hidden="true">
+            {%- for i in (1..5) -%}
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D6D1C7" stroke-width="1.6" style="display:inline-block;margin:0 2px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            {%- endfor -%}
+          </div>
+          <h3 class="samyak-empty-reviews-title">No Customer Reviews Yet</h3>
+          <p class="samyak-empty-reviews-text">
+            Verified wholesale buyer reviews for {{ product_obj.title | escape }} will appear here once submitted.
+          </p>
+        </div>
+      </div>
+    {% endif %}
   </div>
 </div>
 

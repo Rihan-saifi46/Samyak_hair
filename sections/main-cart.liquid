@@ -242,6 +242,8 @@
               <span class="samyak-total-val" id="samyak-sum-total">{{ cart.total_price | money }}</span>
             </div>
 
+            <div class="samyak-cart-moq-warning" id="samyak-cart-error" role="alert" style="display: none;"></div>
+
             <p class="samyak-terms-text">
               By proceeding, you agree to our <a href="/policies/terms-of-service">Terms &amp; Conditions</a>
             </p>
@@ -1080,20 +1082,17 @@
   (function() {
     var moqEnabled = {% if settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
     var rawCartTotal = {{ cart.total_price }};
-    var activeDiscountRate = 0; // 0.10 for 10%
-    var activeCouponCode = '';
 
     function formatMoney(cents) {
       return '₹' + (cents / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    // Check existing stored coupon
-    try {
-      var savedCoupon = sessionStorage.getItem('samyak_applied_coupon');
-      if (savedCoupon === 'SAMYAK10') {
-        applyCouponCode('SAMYAK10', false);
-      }
-    } catch(e) {}
+    function showCartError(msg) {
+      var errEl = document.getElementById('samyak-cart-error');
+      if (!errEl) return;
+      errEl.textContent = msg || 'Unable to update cart quantity. Please check stock availability.';
+      errEl.style.display = 'flex';
+    }
 
     // Quantity buttons
     var qtyButtons = document.querySelectorAll('.samyak-page-qty-btn, .samyak-page-row-remove');
@@ -1135,104 +1134,31 @@
         },
         body: JSON.stringify({ id: key, quantity: quantity })
       })
-      .then(function(res) { return res.json(); })
-      .then(function(cart) {
-        // Reload page smoothly to refresh liquid line calculations or if empty
-        if (cart.item_count === 0) {
-          window.location.reload();
-          return;
-        }
+      .then(function(res) {
+        return res.json().then(function(data) {
+          if (!res.ok) {
+            throw new Error((data && (data.description || data.message)) || 'Unable to update quantity.');
+          }
+          return data;
+        });
+      })
+      .then(function() {
         window.location.reload();
       })
       .catch(function(err) {
         console.error('Error updating cart line item:', err);
+        showCartError(err && err.message ? err.message : null);
       });
-    }
-
-    // Coupon logic
-    var couponInput = document.getElementById('samyak-coupon-input');
-    var applyBtn = document.getElementById('samyak-coupon-apply-btn');
-    var fastApplyBtn = document.getElementById('samyak-coupon-fast-apply');
-    var feedbackEl = document.getElementById('samyak-coupon-feedback');
-
-    if (applyBtn && couponInput) {
-      applyBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        var code = (couponInput.value || '').trim().toUpperCase();
-        if (!code) {
-          showFeedback('Please enter a coupon code.', 'is-error');
-          return;
-        }
-        applyCouponCode(code, true);
-      });
-    }
-
-    if (fastApplyBtn) {
-      fastApplyBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        var code = this.getAttribute('data-code') || 'SAMYAK10';
-        if (couponInput) couponInput.value = code;
-        applyCouponCode(code, true);
-      });
-    }
-
-    function showFeedback(msg, cls) {
-      if (!feedbackEl) return;
-      feedbackEl.textContent = msg;
-      feedbackEl.className = 'samyak-coupon-feedback ' + cls;
-      feedbackEl.classList.remove('is-hidden');
-    }
-
-    function applyCouponCode(code, showMsg) {
-      if (code === 'SAMYAK10') {
-        // Minimum order ₹2,000 (200000 cents)
-        if (rawCartTotal < 200000) {
-          if (showMsg) {
-            showFeedback('SAMYAK10 requires a minimum order value of ₹2,000.', 'is-error');
-          }
-          activeDiscountRate = 0;
-          activeCouponCode = '';
-          updateSummaryDisplay();
-          return;
-        }
-
-        activeDiscountRate = 0.10;
-        activeCouponCode = 'SAMYAK10';
-        try { sessionStorage.setItem('samyak_applied_coupon', 'SAMYAK10'); } catch(e) {}
-
-        if (showMsg) {
-          showFeedback('✓ Coupon SAMYAK10 applied! 10% wholesale discount activated.', 'is-success');
-        }
-        updateSummaryDisplay();
-      } else {
-        if (showMsg) {
-          showFeedback('Invalid coupon code. Try SAMYAK10 for 10% off.', 'is-error');
-        }
-      }
     }
 
     function updateSummaryDisplay() {
       var subtotalEl = document.getElementById('samyak-sum-subtotal');
       var discountRow = document.getElementById('samyak-discount-row');
-      var discountValEl = document.getElementById('samyak-sum-discount');
-      var activeCodeEl = document.getElementById('samyak-active-code');
       var totalValEl = document.getElementById('samyak-sum-total');
 
       if (subtotalEl) subtotalEl.textContent = formatMoney(rawCartTotal);
-
-      var effectiveTotal = rawCartTotal;
-      if (activeDiscountRate > 0) {
-        var discountAmount = Math.round(rawCartTotal * activeDiscountRate);
-        effectiveTotal = rawCartTotal - discountAmount;
-
-        if (discountRow) discountRow.classList.remove('is-hidden');
-        if (activeCodeEl) activeCodeEl.textContent = activeCouponCode;
-        if (discountValEl) discountValEl.textContent = '-' + formatMoney(discountAmount);
-        if (totalValEl) totalValEl.textContent = formatMoney(effectiveTotal);
-      } else {
-        if (discountRow) discountRow.classList.add('is-hidden');
-        if (totalValEl) totalValEl.textContent = formatMoney(rawCartTotal);
-      }
+      if (discountRow) discountRow.classList.add('is-hidden');
+      if (totalValEl) totalValEl.textContent = formatMoney(rawCartTotal);
 
       // Update wholesale MOQ progress & checkout button state dynamically
       var moqProgress = document.querySelector('.samyak-cart-wholesale-progress');
@@ -1287,7 +1213,7 @@
       });
     }
 
-    // Checkout submission handling: pass discount if applied & block sub-MOQ
+    // Checkout submission handling: block sub-MOQ
     var checkoutBtn = document.getElementById('samyak-checkout-submit');
     if (checkoutBtn) {
       checkoutBtn.addEventListener('click', function(e) {
@@ -1301,12 +1227,6 @@
             setTimeout(function() { warn.classList.remove('is-shaking'); }, 600);
           }
           return false;
-        }
-
-        if (activeCouponCode) {
-          // If a coupon is active, navigate directly to checkout with discount parameter
-          e.preventDefault();
-          window.location.href = '/checkout?discount=' + encodeURIComponent(activeCouponCode);
         }
       });
     }

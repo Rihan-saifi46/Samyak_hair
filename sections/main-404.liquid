@@ -7,8 +7,9 @@
 %}
 
 {% if request.path contains 'wishlist' %}
-  {% section 'main-wishlist' %}
+  {% render 'wishlist-page-content' %}
 {% else %}
+<div id="samyak-404-default">
 <div
   class="section-background{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}"
 ></div>
@@ -36,6 +37,22 @@
     </div>
   </div>
 </div>
+</div>
+<div id="samyak-404-wishlist-fallback" hidden>
+  {% render 'wishlist-page-content' %}
+</div>
+<script>
+  (function() {
+    if (/^\/(?:pages\/)?wishlist\/?$/i.test(window.location.pathname)) {
+      var defEl = document.getElementById('samyak-404-default');
+      var wlEl = document.getElementById('samyak-404-wishlist-fallback');
+      if (defEl) defEl.style.display = 'none';
+      if (wlEl) wlEl.removeAttribute('hidden');
+      document.title = 'My Wishlist \u2013 ' + {{ shop.name | json }};
+      window.dispatchEvent(new CustomEvent('wishlist:updated'));
+    }
+  })();
+</script>
 {% endif %}
 
 {% schema %}

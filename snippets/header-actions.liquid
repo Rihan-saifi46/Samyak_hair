@@ -15,7 +15,6 @@
     aria-label="{{ 'accessibility.cart' | t }}"
     title="Shopping Cart"
     {% if settings.cart_type == 'drawer' and template.name != 'cart' %}
-      on:click="#cart-drawer/toggle"
       onclick="var d=document.getElementById('cart-drawer');if(d&&typeof d.open==='function'){event.preventDefault();d.open();}"
     {% endif %}
   >

@@ -129,6 +129,38 @@
         padding: 12px 18px;
         gap: 14px;
       }
+
+      .samyak-hdr-col--left {
+        gap: 12px;
+      }
+
+      .samyak-hdr-drawer-trigger {
+        display: flex;
+        align-items: center;
+      }
+
+      #header-component[data-menu-style='menu'] .samyak-hdr-drawer-trigger .header__drawer,
+      .samyak-hdr-drawer-trigger .header__drawer {
+        display: block;
+        min-height: auto;
+      }
+
+      .samyak-hdr-drawer-trigger .header__icon--summary {
+        padding: 4px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #113B32;
+        border: none;
+        background: transparent;
+      }
+
+      .samyak-hdr-drawer-trigger .header-drawer-icon {
+        width: 24px;
+        height: 24px;
+        display: block;
+      }
     }
 
     /* Mobile Phone View matching swastikjewel.in layout */
@@ -157,8 +189,10 @@
         align-items: center;
       }
 
+      #header-component[data-menu-style='menu'] .samyak-hdr-drawer-trigger .header__drawer,
       .samyak-hdr-drawer-trigger .header__drawer {
         display: block;
+        min-height: auto;
       }
 
       .samyak-hdr-drawer-trigger .header__icon--summary {

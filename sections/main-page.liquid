@@ -1,31 +1,62 @@
 
 
-{% liquid
-  if section.settings.background_color != blank
-    render 'contrast-override', background_color: section.settings.background_color, section_id: section.id
-  endif
-%}
+{% if page.handle == 'wishlist' %}
+  {% render 'wishlist-page-content' %}
+{% else %}
+  {% liquid
+    if section.settings.background_color != blank
+      render 'contrast-override', background_color: section.settings.background_color, section_id: section.id
+    endif
 
-<div
-  class="section-background{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}"
-></div>
-<div class="section page-width-content{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}">
+    assign is_policy_page = false
+    if page.handle contains 'policy' or page.handle contains 'privacy' or page.handle contains 'privay' or page.handle contains 'shipping' or page.handle contains 'refund' or page.handle contains 'return' or page.handle contains 'terms'
+      assign is_policy_page = true
+    endif
+  %}
+
   <div
-    class="
-      spacing-style
-      layout-panel-flex
-      layout-panel-flex--column
-      section-content-wrapper
-      mobile-column
-    "
-    style="
-      {% render 'layout-panel-style', settings: section.settings %}
-      {% render 'spacing-style', settings: section.settings %}
-    "
-  >
-    {% content_for 'blocks' %}
+    class="section-background{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}"
+  ></div>
+  <div class="section page-width-content{% if is_policy_page %} samyak-policy-page{% endif %}{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}">
+    <div
+      class="
+        spacing-style
+        layout-panel-flex
+        layout-panel-flex--column
+        section-content-wrapper
+        mobile-column
+      "
+      style="
+        {% render 'layout-panel-style', settings: section.settings %}
+        {% render 'spacing-style', settings: section.settings %}
+      "
+    >
+      {% content_for 'blocks' %}
+    </div>
   </div>
-</div>
+{% endif %}
+
+{% stylesheet %}
+  .samyak-policy-page .text-block {
+    align-items: flex-start;
+  }
+
+  .samyak-policy-page .text-block--align-center,
+  .samyak-policy-page .text-block--align-center > * {
+    margin-inline: 0;
+  }
+
+  .samyak-policy-page .text-block > *,
+  .samyak-policy-page .text-block :is(h1, h2, h3, h4, h5, h6, p, ol, ul, li, div) {
+    max-inline-size: 100%;
+    text-align: start;
+  }
+
+  .samyak-policy-page .text-block.rte :is(ol, ul) {
+    margin-inline: 0;
+    padding-inline-start: 1.5em;
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
