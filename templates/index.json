@@ -371,14 +371,6 @@
         "padding-block-start": 40,
         "padding-block-end": 48
       }
-    },
-    "how_it_works": {
-      "type": "wholesale-how-it-works",
-      "settings": {}
-    },
-    "custom_liquid_fTMk68": {
-      "type": "wholesale-reviews",
-      "settings": {}
     }
   },
   "order": [
@@ -386,8 +378,6 @@
     "three_worlds_of_beauty",
     "category_grid",
     "product_list_FQ6CgE",
-    "product_list_EaYijr",
-    "how_it_works",
-    "custom_liquid_fTMk68"
+    "product_list_EaYijr"
   ]
 }

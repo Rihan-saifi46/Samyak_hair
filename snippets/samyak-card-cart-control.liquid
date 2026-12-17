@@ -1,0 +1,85 @@
+{%- doc -%}
+  Renders the inline Add to Cart button and dynamic [-] 1 [+] quantity stepper directly below the price on product cards.
+  Synchronizes live with the active Shopify cart across product cards, Quick Shop, Wishlist, and Cart Drawer.
+
+  @param {object} product - The product object to control.
+{%- enddoc -%}
+
+{%- liquid
+  assign ctrl_variant = product.selected_or_first_available_variant
+  assign ctrl_has_variants = false
+  if product != blank and product.has_only_default_variant == false and product.variants.size > 1
+    assign ctrl_has_variants = true
+  endif
+
+  assign ctrl_qty = 0
+  assign ctrl_active_variant_id = ctrl_variant.id
+  assign ctrl_line_key = ''
+  assign ctrl_matching_variants = 0
+
+  if product != blank and cart.item_count > 0
+    for item in cart.items
+      if item.product_id == product.id
+        assign ctrl_qty = ctrl_qty | plus: item.quantity
+        assign ctrl_matching_variants = ctrl_matching_variants | plus: 1
+        if ctrl_matching_variants == 1
+          assign ctrl_active_variant_id = item.variant_id
+          assign ctrl_line_key = item.key
+        endif
+      endif
+    endfor
+  endif
+-%}
+
+{%- unless product == blank or product.id == blank -%}
+  <div
+    class="samyak-card-cart-ctrl{% if ctrl_qty > 0 %} is-in-cart{% endif %}"
+    data-product-id="{{ product.id }}"
+    data-variant-id="{{ ctrl_active_variant_id }}"
+    data-default-variant-id="{{ ctrl_variant.id }}"
+    data-line-key="{{ ctrl_line_key | escape }}"
+    data-matching-variants="{{ ctrl_matching_variants }}"
+    data-has-variants="{{ ctrl_has_variants }}"
+    data-available="{{ product.available }}"
+    data-product-handle="{{ product.handle | escape }}"
+    data-product-title="{{ product.title | escape }}"
+    data-qty="{{ ctrl_qty }}"
+  >
+    <button
+      type="button"
+      class="samyak-card-inline-atc{% unless product.available %} is-sold-out{% endunless %}"
+      data-card-action="add"
+      {% unless product.available %}disabled aria-disabled="true"{% endunless %}
+      {% if ctrl_qty > 0 %}hidden{% endif %}
+      aria-label="{% if product.available == false %}{{ product.title | escape }} Sold Out{% elsif ctrl_has_variants %}Select options for {{ product.title | escape }}{% else %}Add {{ product.title | escape }} to Cart{% endif %}"
+    >
+      <span class="samyak-card-inline-atc__label">
+        {%- if product.available -%}
+          ADD TO CART
+        {%- else -%}
+          SOLD OUT
+        {%- endif -%}
+      </span>
+    </button>
+
+    <div
+      class="samyak-card-qty-stepper"
+      aria-label="Quantity for {{ product.title | escape }}"
+      {% if ctrl_qty == 0 %}hidden{% endif %}
+    >
+      <button
+        type="button"
+        class="samyak-card-qty-btn"
+        data-card-action="dec"
+        aria-label="Decrease quantity of {{ product.title | escape }}"
+      >−</button>
+      <span class="samyak-card-qty-val" aria-live="polite">{{ ctrl_qty }}</span>
+      <button
+        type="button"
+        class="samyak-card-qty-btn"
+        data-card-action="inc"
+        aria-label="Increase quantity of {{ product.title | escape }}"
+      >+</button>
+    </div>
+  </div>
+{%- endunless -%}

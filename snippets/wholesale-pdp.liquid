@@ -437,48 +437,52 @@
     font-weight: 500;
   }
 
-  /* 2. Two-Column Grid with Equal Card Heights */
+  /* 2. Two-Column Grid with Clean Top Alignment */
   .samyak-pdp-grid {
     display: grid;
-    grid-template-columns: 1fr 1.12fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
     gap: clamp(16px, 2.5vw, 32px);
     max-width: 960px;
     margin: 0 auto;
     padding: 0 16px;
     box-sizing: border-box;
-    align-items: stretch;
+    align-items: start;
   }
 
-  /* LEFT COLUMN: Gallery Matching Right Box Height Exactly */
+  /* LEFT COLUMN: Product Gallery with Uncropped Aspect-Preserving Display */
   .samyak-pdp-gallery-col {
     position: relative;
     display: flex;
     flex-direction: column;
+    min-width: 0;
     min-height: 0;
-    height: 100%;
+    height: auto;
   }
 
   .samyak-pdp-main-img-box {
     position: relative;
     width: 100%;
-    height: 100%;
-    min-height: 0;
+    height: clamp(460px, 50vw, 560px);
+    min-height: 440px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 20px;
     background: #FFFFFF;
     border: 1px solid #ECE6DF;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
     overflow: hidden;
-    padding: 0;
+    padding: 12px;
     box-sizing: border-box;
   }
 
   .samyak-pdp-main-img {
-    position: absolute;
-    top: 0;
-    left: 0;
+    position: relative;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
     object-position: center;
     display: block;
     transition: opacity 0.25s ease;
@@ -595,6 +599,7 @@
   .samyak-pdp-info-col {
     display: flex;
     flex-direction: column;
+    min-width: 0;
   }
 
   .samyak-pdp-info-card {
@@ -838,15 +843,26 @@
     align-items: flex-start;
     gap: 8px;
     width: 100%;
-    padding: 9px 12px;
+    padding: 10px 12px;
     margin: 0 0 16px 0;
     background: #FFF5F5;
     border: 1px solid #FED7D7;
     border-radius: 8px;
     font-size: 12px;
     color: #C53030;
-    line-height: 1.4;
+    line-height: 1.45;
     text-align: left;
+    box-sizing: border-box;
+  }
+
+  .samyak-pdp-moq-warning.is-stock-warning {
+    background: #FFFBEB;
+    border-color: #F59E0B;
+    color: #92400E;
+  }
+
+  .samyak-pdp-moq-warning.is-stock-warning svg {
+    stroke: #B45309;
   }
 
   .samyak-pdp-moq-warning[hidden] {
@@ -1044,9 +1060,14 @@
     }
 
     .samyak-pdp-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 24px;
       padding: 0 16px 40px;
+    }
+
+    .samyak-pdp-main-img-box {
+      height: clamp(380px, 102vw, 490px);
+      min-height: 380px;
     }
 
     .samyak-pdp-gallery-sticky {
@@ -1278,7 +1299,300 @@
       });
     }
 
-    // 5b. Add to Cart (AJAX)
+    // Shared Wholesale Cart & Confirmed Stock Helpers (Used by both Add to Cart & Buy Now)
+    var MOQ_THRESHOLD_PAISE = 200000;
+    var moqEnabled = {% if settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
+    var OOS_MESSAGE = 'Sorry, this product is currently out of stock and could not be added to your cart.';
+
+    function pieceLabel(n) {
+      return n === 1 ? '1 piece' : n + ' pieces';
+    }
+
+    function buildStockAdjustedMessage(requestedQty, actualAdded) {
+      var availVerb = actualAdded === 1 ? 'is' : 'are';
+      var addedVerb = actualAdded === 1 ? 'has' : 'have';
+      return 'Limited Stock Available! You requested ' + pieceLabel(requestedQty) + ', but only ' + pieceLabel(actualAdded) + ' ' + availVerb + ' available. ' + pieceLabel(actualAdded) + ' ' + addedVerb + ' been added to your cart.';
+    }
+
+    function formatInrPaise(paise) {
+      var rupees = Math.max(0, paise) / 100;
+      return '₹' + rupees.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function countVariantInCart(cartData, variantId) {
+      var total = 0;
+      if (!cartData || !Array.isArray(cartData.items)) return 0;
+      cartData.items.forEach(function(item) {
+        if (item && String(item.variant_id) === String(variantId)) {
+          total += Number(item.quantity || 0);
+        }
+      });
+      return total;
+    }
+
+    function fetchLiveServerCart() {
+      return fetch('/cart.js', {
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store'
+      }).then(function(r) {
+        if (!r.ok) throw new Error('Unable to verify cart subtotal');
+        return r.json();
+      });
+    }
+
+    function updatePdpCartBadges(cartData) {
+      var itemCount = cartData && typeof cartData.item_count === 'number' ? cartData.item_count : 0;
+      var badges = document.querySelectorAll('#samyak-header-cart-count, #samyak-mbn-cart-count, .samyak-hdr-cart-btn .samyak-hdr-cart-badge');
+      badges.forEach(function(b) {
+        b.textContent = itemCount;
+        b.style.display = itemCount > 0 ? 'flex' : 'none';
+      });
+      document.querySelectorAll('.theme-drawer__badge').forEach(function(badge) {
+        badge.textContent = itemCount;
+        badge.classList.toggle('visually-hidden', itemCount === 0);
+      });
+    }
+
+    function triggerPdpToast(message, variant) {
+      if (!message) return;
+      if (typeof window.showSamyakToast === 'function') {
+        window.showSamyakToast(message, variant || 'warning');
+        return;
+      }
+      var toast = document.getElementById('samyak-card-atc-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'samyak-card-atc-toast';
+        toast.className = 'samyak-card-atc-toast';
+        toast.setAttribute('role', 'status');
+        toast.setAttribute('aria-live', 'polite');
+        toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translate(-50%,0);padding:11px 18px;border-radius:12px;font-size:13px;font-weight:500;line-height:1.45;z-index:9999;max-width:min(92vw,480px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.18);box-sizing:border-box;';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.classList.remove('is-error', 'is-warning');
+      if (variant === 'error' || variant === true) {
+        toast.classList.add('is-error');
+        toast.style.background = '#9E2B2B';
+        toast.style.color = '#FFFFFF';
+        toast.style.border = 'none';
+      } else {
+        toast.classList.add('is-warning');
+        toast.style.background = '#FFFBEB';
+        toast.style.color = '#92400E';
+        toast.style.border = '1px solid #F59E0B';
+      }
+      toast.classList.add('is-visible');
+      toast.style.opacity = '1';
+      clearTimeout(window.__samyakPdpToastTimer);
+      window.__samyakPdpToastTimer = setTimeout(function() {
+        toast.classList.remove('is-visible');
+        toast.style.opacity = '0';
+      }, 5200);
+    }
+
+    function showPdpAlert(stockMsg, remainingPaise, includeMoq, isStockWarningOnly) {
+      var moqWarning = document.getElementById('samyak-pdp-moq-warning');
+      var moqWarningText = document.getElementById('samyak-pdp-moq-warning-text');
+      if (!moqWarning || !moqWarningText) return;
+      moqWarningText.innerHTML = '';
+
+      if (stockMsg) {
+        var stockSpan = document.createElement('span');
+        stockSpan.textContent = stockMsg + (includeMoq ? ' ' : '');
+        moqWarningText.appendChild(stockSpan);
+      }
+
+      if (includeMoq) {
+        var prefix = document.createTextNode('Minimum order value is ');
+        var minStrong = document.createElement('strong');
+        minStrong.textContent = '₹2,000';
+        var mid = document.createTextNode('. Please add products worth ');
+        var remStrong = document.createElement('strong');
+        remStrong.textContent = formatInrPaise(remainingPaise);
+        var suffix = document.createTextNode(' more to proceed.');
+        moqWarningText.appendChild(prefix);
+        moqWarningText.appendChild(minStrong);
+        moqWarningText.appendChild(mid);
+        moqWarningText.appendChild(remStrong);
+        moqWarningText.appendChild(suffix);
+      }
+
+      moqWarning.classList.toggle('is-stock-warning', Boolean(isStockWarningOnly && !includeMoq));
+      moqWarning.hidden = false;
+    }
+
+    function hidePdpAlert() {
+      var moqWarning = document.getElementById('samyak-pdp-moq-warning');
+      if (moqWarning) {
+        moqWarning.classList.remove('is-stock-warning');
+        moqWarning.hidden = true;
+      }
+    }
+
+    function openNativeCartDrawer() {
+      var nativeDrawer = document.getElementById('cart-drawer');
+      if (!nativeDrawer) return;
+      if (typeof nativeDrawer.open === 'function') {
+        nativeDrawer.open();
+      } else {
+        nativeDrawer.setAttribute('open', '');
+        var panel = nativeDrawer.querySelector('dialog');
+        if (panel) {
+          if (typeof panel.showModal === 'function') {
+            try { panel.showModal(); } catch (e) { panel.setAttribute('open', ''); }
+          } else {
+            panel.setAttribute('open', '');
+          }
+        }
+      }
+    }
+
+    function injectDrawerStockAlert(message, isError) {
+      if (!message) return;
+      var drawer = document.getElementById('cart-drawer');
+      if (!drawer) return;
+      drawer.querySelectorAll('.samyak-drawer-stock-alert').forEach(function(el) { el.remove(); });
+      var content = drawer.querySelector('.cart-drawer__content') || drawer.querySelector('.cart-drawer__inner');
+      if (!content) return;
+      var banner = document.createElement('div');
+      banner.className = 'samyak-drawer-stock-alert' + (isError ? ' is-error' : '');
+      banner.setAttribute('role', 'alert');
+      banner.textContent = message;
+      content.insertBefore(banner, content.firstChild);
+    }
+
+    function refreshAndOpenCartDrawer(drawerBannerMsg, isBannerError) {
+      return fetch('/cart?section_id=cart-drawer-section')
+        .then(function(r) { return r.text(); })
+        .then(function(html) {
+          var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
+          if (container) {
+            var parser = new DOMParser();
+            var doc = parser.parseFromString(html, 'text/html');
+            var newInner = doc.querySelector('.cart-drawer__inner');
+            var currentInner = container.querySelector('.cart-drawer__inner');
+            if (newInner && currentInner) {
+              currentInner.innerHTML = newInner.innerHTML;
+              currentInner.className = newInner.className;
+            }
+          }
+          if (drawerBannerMsg) {
+            injectDrawerStockAlert(drawerBannerMsg, isBannerError);
+          }
+          openNativeCartDrawer();
+        })
+        .catch(function(err) {
+          console.warn('[PDP] Cart section refresh error:', err);
+          if (drawerBannerMsg) {
+            injectDrawerStockAlert(drawerBannerMsg, isBannerError);
+          }
+          openNativeCartDrawer();
+        });
+    }
+
+    /**
+     * Adds requestedQty of variantId via /cart/add.js and strictly compares before/after
+     * server cart quantities via /cart.js to detect partial stock adjustment or 0 availability.
+     */
+    function performValidatedCartAdd(variantId, requestedQty) {
+      var beforeCartData = null;
+      var beforeQty = 0;
+      var addOk = false;
+      var addRespData = null;
+
+      return fetchLiveServerCart()
+        .catch(function() { return { items: [], item_count: 0, total_price: 0 }; })
+        .then(function(beforeCart) {
+          beforeCartData = beforeCart;
+          beforeQty = countVariantInCart(beforeCartData, variantId);
+
+          var formData = new FormData();
+          formData.append('id', variantId);
+          formData.append('quantity', requestedQty);
+
+          return fetch('/cart/add.js', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          }).then(function(res) {
+            addOk = res.ok;
+            return res.json().catch(function() { return null; }).then(function(data) {
+              addRespData = data;
+            });
+          });
+        })
+        .then(function() {
+          return fetchLiveServerCart();
+        })
+        .then(function(afterCart) {
+          var afterQty = countVariantInCart(afterCart, variantId);
+          var actualAdded = Math.max(0, afterQty - beforeQty);
+          var stockState = 'full';
+          var stockMessage = '';
+
+          if (actualAdded >= requestedQty) {
+            stockState = 'full';
+            stockMessage = '';
+          } else if (actualAdded > 0) {
+            stockState = 'adjusted';
+            stockMessage = buildStockAdjustedMessage(requestedQty, actualAdded);
+          } else {
+            stockState = 'none';
+            if (beforeQty === 0) {
+              stockMessage = OOS_MESSAGE;
+            } else {
+              stockMessage = 'Limited Stock Available! You requested ' + pieceLabel(requestedQty) + ', but all ' + pieceLabel(beforeQty) + ' available are already in your cart.';
+            }
+          }
+
+          updatePdpCartBadges(afterCart);
+          document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: afterCart } }));
+          document.dispatchEvent(new CustomEvent('shopify:cart:refresh', { bubbles: true }));
+
+          return {
+            addOk: addOk,
+            addRespData: addRespData,
+            requestedQty: requestedQty,
+            beforeQty: beforeQty,
+            afterQty: afterQty,
+            actualAdded: actualAdded,
+            stockState: stockState,
+            stockMessage: stockMessage,
+            cartData: afterCart
+          };
+        });
+    }
+
+    function revalidateCartInventory(cartData) {
+      if (!cartData || !Array.isArray(cartData.items) || cartData.items.length === 0) {
+        return Promise.resolve({ ok: true, cart: cartData, stockNote: '' });
+      }
+      var updates = {};
+      cartData.items.forEach(function(item) {
+        if (item && item.key) updates[item.key] = item.quantity;
+      });
+      return fetch('/cart/update.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ updates: updates })
+      }).then(function(res) {
+        return res.json().then(function(data) {
+          if (!res.ok) {
+            var msg = (data && (data.description || data.message)) || 'Stock availability changed for an item in your cart.';
+            return fetchLiveServerCart().then(function(fresh) {
+              return { ok: false, cart: fresh, stockNote: msg };
+            });
+          }
+          return { ok: true, cart: data, stockNote: '' };
+        });
+      });
+    }
+
+    // 5b. Add to Cart (AJAX with Confirmed Stock Validation)
     function initAddToCart() {
       var form = document.getElementById('samyak-pdp-form');
       if (!form || form.dataset.samyakBound === '1') return;
@@ -1288,111 +1602,73 @@
         e.preventDefault();
         var atcBtn = document.getElementById('samyak-pdp-btn-atc');
         var atcLabel = document.getElementById('samyak-pdp-atc-label');
-        var origText = atcLabel ? atcLabel.textContent : 'Add to cart';
+        var hiddenId = document.getElementById('samyak-pdp-variant-id');
+        var qtyInput = document.getElementById('samyak-pdp-qty-field');
+        if (!atcBtn || atcBtn.disabled || form.dataset.samyakAdding === '1') return;
 
-        if (atcLabel) atcLabel.textContent = 'Adding to cart...';
-        if (atcBtn) atcBtn.disabled = true;
+        var id = hiddenId ? hiddenId.value : '';
+        var requestedQty = qtyInput ? parseInt(qtyInput.value, 10) || 1 : 1;
+        if (!id || requestedQty < 1) return;
 
-        var formData = new FormData(form);
-        fetch('/cart/add.js', {
-          method: 'POST',
-          body: formData,
-          headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(function(res) {
-          return res.json().then(function(data) {
-            if (!res.ok) {
-              throw new Error((data && (data.description || data.message)) || 'Unable to add item to cart');
+        var origText = atcLabel ? atcLabel.textContent : 'ADD TO CART';
+        form.dataset.samyakAdding = '1';
+        if (atcLabel) atcLabel.textContent = 'ADDING TO CART...';
+        atcBtn.disabled = true;
+        hidePdpAlert();
+
+        performValidatedCartAdd(id, requestedQty)
+          .then(function(result) {
+            var cartData = result.cartData;
+            var cartSubtotal = Number(cartData && cartData.total_price);
+            var hasItems = cartData && Number(cartData.item_count || 0) > 0;
+            var moqUnmet = moqEnabled && Number.isFinite(cartSubtotal) && cartSubtotal < MOQ_THRESHOLD_PAISE;
+            var remaining = MOQ_THRESHOLD_PAISE - (Number.isFinite(cartSubtotal) ? cartSubtotal : 0);
+
+            if (result.stockState === 'none' && !hasItems) {
+              showPdpAlert(result.stockMessage, 0, false, false);
+              triggerPdpToast(result.stockMessage, 'error');
+              if (atcLabel) atcLabel.textContent = origText;
+              atcBtn.disabled = false;
+              delete form.dataset.samyakAdding;
+              return;
             }
-            return data;
-          });
-        })
-        .then(function(data) {
-          if (atcLabel) atcLabel.textContent = '✓ Added to Cart!';
-          document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true }));
-          document.dispatchEvent(new CustomEvent('shopify:cart:refresh', { bubbles: true }));
 
-          // Update header cart badge
-          fetch('/cart.js')
-            .then(function(r) { return r.json(); })
-            .then(function(cartData) {
-              var badges = document.querySelectorAll('#samyak-header-cart-count, #samyak-mbn-cart-count, .samyak-hdr-cart-btn .samyak-hdr-cart-badge');
-              badges.forEach(function(b) {
-                b.textContent = cartData.item_count;
-                b.style.display = cartData.item_count > 0 ? 'flex' : 'none';
+            if (result.stockState !== 'full') {
+              showPdpAlert(result.stockMessage, remaining, moqUnmet, !moqUnmet);
+              triggerPdpToast(result.stockMessage, 'warning');
+            } else {
+              hidePdpAlert();
+            }
+
+            if (atcLabel) atcLabel.textContent = result.actualAdded > 0 ? '✓ ADDED TO CART' : origText;
+
+            return refreshAndOpenCartDrawer(result.stockState !== 'full' ? result.stockMessage : '', false)
+              .then(function() {
+                if (atcLabel) atcLabel.textContent = origText;
+                atcBtn.disabled = false;
+                delete form.dataset.samyakAdding;
               });
-            })
-            .catch(function() {});
-
-          function openDrawer() {
-            var nativeDrawer = document.getElementById('cart-drawer');
-            if (nativeDrawer) {
-              if (typeof nativeDrawer.open === 'function') {
-                nativeDrawer.open();
-              } else {
-                nativeDrawer.setAttribute('open', '');
-                var panel = nativeDrawer.querySelector('dialog');
-                if (panel) {
-                  if (typeof panel.showModal === 'function') {
-                    try { panel.showModal(); } catch(e) { panel.setAttribute('open', ''); }
-                  } else {
-                    panel.setAttribute('open', '');
-                  }
-                }
-              }
-            }
-          }
-
-          // Fetch Section Rendering API to update drawer items live
-          fetch('/cart?section_id=cart-drawer-section')
-            .then(function(r) { return r.text(); })
-            .then(function(html) {
-              var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
-              if (container) {
-                var parser = new DOMParser();
-                var doc = parser.parseFromString(html, 'text/html');
-                var newInner = doc.querySelector('.cart-drawer__inner');
-                var currentInner = container.querySelector('.cart-drawer__inner');
-                if (newInner && currentInner) {
-                  currentInner.innerHTML = newInner.innerHTML;
-                  currentInner.className = newInner.className;
-                }
-              }
-              if (atcLabel) atcLabel.textContent = origText;
-              if (atcBtn) atcBtn.disabled = false;
-              openDrawer();
-            })
-            .catch(function(err) {
-              console.warn('[PDP] Cart section refresh error:', err);
-              if (atcLabel) atcLabel.textContent = origText;
-              if (atcBtn) atcBtn.disabled = false;
-              openDrawer();
-            });
-        })
-        .catch(function(err) {
-          console.error('ATC error:', err);
-          if (atcLabel) atcLabel.textContent = (err && err.message) ? err.message : 'Unable to add';
-          if (atcBtn) atcBtn.disabled = false;
-          setTimeout(function() {
+          })
+          .catch(function(err) {
+            console.error('ATC error:', err);
+            var errMsg = (err && err.message) ? err.message : 'Unable to add item to cart.';
+            showPdpAlert(errMsg, 0, false, false);
+            triggerPdpToast(errMsg, 'error');
             if (atcLabel) atcLabel.textContent = origText;
-          }, 2500);
-        });
+            atcBtn.disabled = false;
+            delete form.dataset.samyakAdding;
+          });
       });
     }
 
-    // 6. Buy It Now (Wholesale MOQ Enforcement & Validated Cart Checkout)
+    // 6. Buy It Now (Wholesale MOQ Enforcement & Confirmed Post-Stock Checkout)
     function initBuyNow() {
       var buynowBtn = document.getElementById('samyak-pdp-btn-buynow');
       var buynowLabel = document.getElementById('samyak-pdp-buynow-label');
       var hiddenId = document.getElementById('samyak-pdp-variant-id');
       var input = document.getElementById('samyak-pdp-qty-field');
-      var moqWarning = document.getElementById('samyak-pdp-moq-warning');
-      var moqWarningText = document.getElementById('samyak-pdp-moq-warning-text');
       if (!buynowBtn || buynowBtn.dataset.samyakBound === '1') return;
       buynowBtn.dataset.samyakBound = '1';
-
-      var moqThresholdPaise = 200000;
-      var moqEnabled = {% if settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
 
       function setLabel(text) {
         if (buynowLabel) {
@@ -1402,135 +1678,97 @@
         }
       }
 
-      function formatInrPaise(paise) {
-        var rupees = Math.max(0, paise) / 100;
-        return '₹' + rupees.toLocaleString('en-IN', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        });
-      }
-
-      function showPdpMoqWarning(remainingPaise) {
-        if (!moqWarning || !moqWarningText) return;
-        moqWarningText.innerHTML = 'Minimum order value is <strong>₹2,000</strong>. Please add products worth <strong>' + formatInrPaise(remainingPaise) + '</strong> more to proceed.';
-        moqWarning.hidden = false;
-      }
-
-      function hidePdpMoqWarning() {
-        if (moqWarning) moqWarning.hidden = true;
-      }
-
-      function updateCartBadges(cartData) {
-        var itemCount = cartData && typeof cartData.item_count === 'number' ? cartData.item_count : 0;
-        var badges = document.querySelectorAll('#samyak-header-cart-count, #samyak-mbn-cart-count, .samyak-hdr-cart-btn .samyak-hdr-cart-badge');
-        badges.forEach(function(b) {
-          b.textContent = itemCount;
-          b.style.display = itemCount > 0 ? 'flex' : 'none';
-        });
-      }
-
-      function refreshAndOpenCartDrawer() {
-        return fetch('/cart?section_id=cart-drawer-section')
-          .then(function(r) { return r.text(); })
-          .then(function(html) {
-            var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
-            if (container) {
-              var parser = new DOMParser();
-              var doc = parser.parseFromString(html, 'text/html');
-              var newInner = doc.querySelector('.cart-drawer__inner');
-              var currentInner = container.querySelector('.cart-drawer__inner');
-              if (newInner && currentInner) {
-                currentInner.innerHTML = newInner.innerHTML;
-                currentInner.className = newInner.className;
-              }
-            }
-            var nativeDrawer = document.getElementById('cart-drawer');
-            if (nativeDrawer) {
-              if (typeof nativeDrawer.open === 'function') {
-                nativeDrawer.open();
-              } else {
-                nativeDrawer.setAttribute('open', '');
-              }
-            }
-          })
-          .catch(function(err) {
-            console.warn('[PDP Buy Now] Cart section refresh error:', err);
-            var nativeDrawer = document.getElementById('cart-drawer');
-            if (nativeDrawer && typeof nativeDrawer.open === 'function') nativeDrawer.open();
-          });
-      }
-
       buynowBtn.addEventListener('click', function(e) {
         e.preventDefault();
         if (buynowBtn.disabled || buynowBtn.dataset.samyakBuying === '1') return;
 
         var id = hiddenId ? hiddenId.value : '';
-        var qty = input ? parseInt(input.value, 10) || 1 : 1;
-        if (!id || qty < 1) return;
+        var requestedQty = input ? parseInt(input.value, 10) || 1 : 1;
+        if (!id || requestedQty < 1) return;
 
         buynowBtn.dataset.samyakBuying = '1';
         buynowBtn.disabled = true;
         var origText = buynowLabel ? buynowLabel.textContent : 'BUY NOW';
-        setLabel('ADDING TO BAG...');
-        hidePdpMoqWarning();
+        setLabel('CHECKING STOCK & BAG...');
+        hidePdpAlert();
 
-        var formData = new FormData();
-        formData.append('id', id);
-        formData.append('quantity', qty);
+        var addOutcome = null;
 
-        fetch('/cart/add.js', {
-          method: 'POST',
-          body: formData,
-          headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-          }
-        })
-        .then(function(res) {
-          return res.json().then(function(data) {
-            if (!res.ok) {
-              throw new Error((data && (data.description || data.message)) || 'Unable to add item to cart');
+        performValidatedCartAdd(id, requestedQty)
+          .then(function(result) {
+            addOutcome = result;
+            return revalidateCartInventory(result.cartData);
+          })
+          .then(function(checkResult) {
+            var cartData = checkResult.cart;
+            var stockMsg = addOutcome.stockMessage || checkResult.stockNote || '';
+            var stockWasAdjusted = addOutcome.stockState !== 'full' || !checkResult.ok;
+
+            updatePdpCartBadges(cartData);
+            document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: cartData } }));
+            document.dispatchEvent(new CustomEvent('shopify:cart:refresh', { bubbles: true }));
+
+            var cartSubtotal = Number(cartData && cartData.total_price);
+            var hasItems = cartData && Number(cartData.item_count || 0) > 0;
+
+            if (!hasItems) {
+              var emptyMsg = stockMsg || OOS_MESSAGE;
+              showPdpAlert(emptyMsg, 0, false, false);
+              triggerPdpToast(emptyMsg, 'error');
+              setLabel(origText);
+              buynowBtn.disabled = false;
+              delete buynowBtn.dataset.samyakBuying;
+              return;
             }
-            return data;
-          });
-        })
-        .then(function() {
-          document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true }));
-          document.dispatchEvent(new CustomEvent('shopify:cart:refresh', { bubbles: true }));
-          return fetch('/cart.js', {
-            headers: { 'Accept': 'application/json' }
-          }).then(function(r) {
-            if (!r.ok) throw new Error('Unable to verify cart subtotal');
-            return r.json();
-          });
-        })
-        .then(function(cartData) {
-          updateCartBadges(cartData);
-          var cartSubtotal = Number(cartData && cartData.total_price);
 
-          // Fail closed when MOQ is active: only proceed when server-verified cart subtotal >= ₹2,000
-          if (!moqEnabled || (Number.isFinite(cartSubtotal) && cartSubtotal >= moqThresholdPaise)) {
-            hidePdpMoqWarning();
+            // Fail closed when MOQ is active: never redirect below ₹2,000
+            if (moqEnabled && (!Number.isFinite(cartSubtotal) || cartSubtotal < MOQ_THRESHOLD_PAISE)) {
+              var remaining = MOQ_THRESHOLD_PAISE - (Number.isFinite(cartSubtotal) ? cartSubtotal : 0);
+              showPdpAlert(stockMsg, remaining, true, false);
+              if (stockMsg) triggerPdpToast(stockMsg, 'warning');
+              setLabel(origText);
+              buynowBtn.disabled = false;
+              delete buynowBtn.dataset.samyakBuying;
+              return refreshAndOpenCartDrawer(stockMsg, false);
+            }
+
+            // Final cart >= ₹2,000 (or MOQ disabled): allow checkout, showing stock notice first if adjusted
+            if (stockWasAdjusted && stockMsg) {
+              showPdpAlert(stockMsg, 0, false, true);
+              triggerPdpToast(stockMsg, 'warning');
+              setLabel('REDIRECTING...');
+              setTimeout(function() {
+                window.location.href = '/checkout';
+              }, 1600);
+              return;
+            }
+
+            hidePdpAlert();
             setLabel('REDIRECTING...');
             window.location.href = '/checkout';
-            return;
-          }
-
-          var remaining = moqThresholdPaise - (Number.isFinite(cartSubtotal) ? cartSubtotal : 0);
-          showPdpMoqWarning(remaining);
-          setLabel(origText);
-          buynowBtn.disabled = false;
-          delete buynowBtn.dataset.samyakBuying;
-          return refreshAndOpenCartDrawer();
-        })
-        .catch(function(err) {
-          console.error('Buy Now error:', err);
-          setLabel((err && err.message) ? err.message : 'UNAVAILABLE');
-          buynowBtn.disabled = false;
-          delete buynowBtn.dataset.samyakBuying;
-          setTimeout(function() {
+          })
+          .catch(function(err) {
+            console.error('Buy Now error:', err);
+            fetchLiveServerCart().then(function(cartData) {
+              updatePdpCartBadges(cartData);
+              var sub = Number(cartData && cartData.total_price);
+              var errText = (err && err.message) ? err.message : OOS_MESSAGE;
+              if (moqEnabled && Number.isFinite(sub) && sub < MOQ_THRESHOLD_PAISE && cartData.item_count > 0) {
+                showPdpAlert(errText, MOQ_THRESHOLD_PAISE - sub, true, false);
+                triggerPdpToast(errText, 'warning');
+                refreshAndOpenCartDrawer(errText, false);
+              } else {
+                showPdpAlert(errText, 0, false, false);
+                triggerPdpToast(errText, 'error');
+              }
+            }).catch(function() {
+              showPdpAlert(OOS_MESSAGE, 0, false, false);
+              triggerPdpToast(OOS_MESSAGE, 'error');
+            });
             setLabel(origText);
-          }, 2500);
-        });
+            buynowBtn.disabled = false;
+            delete buynowBtn.dataset.samyakBuying;
+          });
       });
     }
 

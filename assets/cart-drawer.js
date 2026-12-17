@@ -58,6 +58,9 @@ class CartDrawerComponent extends Component {
     this.removeEventListener('click', this.#handleViewCartClick);
   }
 
+  /** @type {boolean} */
+  #isVerifyingCheckout = false;
+
   /**
    * Returns true if the wholesale ₹2,000 minimum order requirement is enabled and unmet.
    */
@@ -70,36 +73,117 @@ class CartDrawerComponent extends Component {
   }
 
   /**
-   * Prevents bypassing the ₹2,000 minimum via checkout buttons or direct checkout links.
+   * Re-verifies live cart subtotal and stock availability against Shopify before allowing checkout.
+   * @param {string} [checkoutUrl]
+   */
+  async #verifyAndProceedDrawerCheckout(checkoutUrl = '/checkout') {
+    if (this.#isVerifyingCheckout) return;
+    const bar = this.querySelector('.cart-wholesale-bar');
+    const threshold = bar instanceof HTMLElement ? Number(bar.dataset.threshold || 200000) : 200000;
+    const moqActive = bar instanceof HTMLElement;
+
+    if (this.#isBelowMoqThreshold()) {
+      const warn = this.querySelector('.cart-wholesale-warning, .cart-wholesale-bar');
+      if (warn instanceof HTMLElement) warn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+
+    if (!moqActive) {
+      window.location.href = checkoutUrl;
+      return;
+    }
+
+    this.#isVerifyingCheckout = true;
+    const checkoutBtn = this.querySelector('#checkout, button[name="checkout"]');
+    if (checkoutBtn instanceof HTMLButtonElement) checkoutBtn.disabled = true;
+
+    try {
+      const cartRes = await fetch('/cart.js', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const cartData = await cartRes.json();
+
+      /** @type {Record<string, number>} */
+      const updates = {};
+      if (Array.isArray(cartData?.items)) {
+        for (const item of cartData.items) {
+          if (item?.key) updates[item.key] = item.quantity;
+        }
+      }
+
+      let finalCart = cartData;
+      let stockOk = true;
+      if (Object.keys(updates).length > 0) {
+        const updRes = await fetch('/cart/update.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ updates }),
+        });
+        if (!updRes.ok) {
+          stockOk = false;
+          const freshRes = await fetch('/cart.js', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+          finalCart = await freshRes.json();
+        } else {
+          finalCart = await updRes.json();
+        }
+      }
+
+      const finalTotal = Number(finalCart?.total_price ?? 0);
+      if (stockOk && Number(finalCart?.item_count ?? 0) > 0 && finalTotal >= threshold) {
+        window.location.href = checkoutUrl;
+        return;
+      }
+
+      // Refresh drawer markup to reflect updated/post-stock-adjusted state
+      const htmlRes = await fetch('/cart?section_id=cart-drawer-section');
+      const html = await htmlRes.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const newInner = doc.querySelector('.cart-drawer__inner');
+      const curInner = this.querySelector('.cart-drawer__inner');
+      if (newInner && curInner) {
+        curInner.innerHTML = newInner.innerHTML;
+        curInner.className = newInner.className;
+      }
+      const warn = this.querySelector('.cart-wholesale-warning, .cart-wholesale-bar');
+      if (warn instanceof HTMLElement) warn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) {
+      console.warn('[cart-drawer] Pre-checkout verification failed:', err);
+    } finally {
+      this.#isVerifyingCheckout = false;
+      const btnAfter = this.querySelector('#checkout, button[name="checkout"]');
+      if (btnAfter instanceof HTMLButtonElement && !this.#isBelowMoqThreshold()) {
+        btnAfter.disabled = false;
+      }
+    }
+  }
+
+  /**
+   * Prevents bypassing the ₹2,000 minimum via checkout buttons or direct checkout links,
+   * and verifies live stock/subtotal before navigating to checkout.
    * @param {MouseEvent} event
    */
   #handleCheckoutGuard = (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const checkoutEl = target?.closest('#checkout, button[name="checkout"], input[name="checkout"], a[href*="/checkout"]');
-    if (!checkoutEl || !this.#isBelowMoqThreshold()) return;
+    if (!checkoutEl) return;
 
     event.preventDefault();
     event.stopPropagation();
-    const warn = this.querySelector('.cart-wholesale-warning, .cart-wholesale-bar');
-    if (warn instanceof HTMLElement) {
-      warn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+    const href = checkoutEl.getAttribute('href');
+    void this.#verifyAndProceedDrawerCheckout(href && href.includes('/checkout') ? href : '/checkout');
   };
 
   /**
-   * Prevents form submission (e.g. pressing Enter) when cart subtotal is below ₹2,000.
+   * Prevents form submission (e.g. pressing Enter) when cart subtotal is below ₹2,000
+   * or before live stock verification completes.
    * @param {SubmitEvent} event
    */
   #handleFormSubmitGuard = (event) => {
     const form = event.target instanceof HTMLFormElement ? event.target : null;
-    if (!form || !this.#isBelowMoqThreshold()) return;
+    if (!form || form.classList.contains('cart-discount__form')) return;
+    if (form.id !== 'cart-form' && !form.getAttribute('action')?.includes('/checkout')) return;
 
     event.preventDefault();
     event.stopPropagation();
-    const warn = this.querySelector('.cart-wholesale-warning, .cart-wholesale-bar');
-    if (warn instanceof HTMLElement) {
-      warn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+    void this.#verifyAndProceedDrawerCheckout('/checkout');
   };
 
   /**

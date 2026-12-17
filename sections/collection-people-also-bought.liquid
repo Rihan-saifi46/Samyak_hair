@@ -102,6 +102,7 @@
                           </s>
                         {% endif %}
                       </div>
+                      {% render 'samyak-card-cart-control', product: prod %}
                     </div>
                   </div>
                 </article>
@@ -183,6 +184,7 @@
                           {{ prod.price | money }}
                         </span>
                       </div>
+                      {% render 'samyak-card-cart-control', product: prod %}
                     </div>
                   </div>
                 </article>

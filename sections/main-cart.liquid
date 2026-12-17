@@ -1152,6 +1152,15 @@
       .catch(function(err) {
         console.error('Error updating cart line item:', err);
         showCartError(err && err.message ? err.message : null);
+        fetch('/cart.js', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+          .then(function(r) { return r.ok ? r.json() : null; })
+          .then(function(cartData) {
+            if (cartData && typeof cartData.total_price === 'number') {
+              rawCartTotal = cartData.total_price;
+              updateSummaryDisplay();
+            }
+          })
+          .catch(function() {});
       });
     }
 
@@ -1205,55 +1214,131 @@
       }
     }
 
-    // Intercept form submission if below wholesale MOQ
-    var cartForm = document.getElementById('samyak-main-cart-form');
-    if (cartForm) {
-      cartForm.addEventListener('submit', function(e) {
-        if (moqEnabled && rawCartTotal < 200000) {
-          e.preventDefault();
-          e.stopPropagation();
-          var warn = document.getElementById('samyak-cart-moq-warning');
-          if (warn) {
-            warn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            warn.classList.add('is-shaking');
-            setTimeout(function() { warn.classList.remove('is-shaking'); }, 600);
-          }
-          return false;
-        }
-      });
-    }
-
-    // Checkout submission handling: block sub-MOQ
-    var checkoutBtn = document.getElementById('samyak-checkout-submit');
-    if (checkoutBtn) {
-      checkoutBtn.addEventListener('click', function(e) {
-        if (moqEnabled && rawCartTotal < 200000) {
-          e.preventDefault();
-          e.stopPropagation();
-          var warn = document.getElementById('samyak-cart-moq-warning');
-          if (warn) {
-            warn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            warn.classList.add('is-shaking');
-            setTimeout(function() { warn.classList.remove('is-shaking'); }, 600);
-          }
-          return false;
-        }
-      });
-    }
-
-    // Intercept any direct checkout link clicks if below wholesale MOQ
-    document.addEventListener('click', function(e) {
-      if (!moqEnabled || rawCartTotal >= 200000) return;
-      var target = e.target && e.target.closest ? e.target.closest('a[href*="/checkout"], button[name="checkout"], input[name="checkout"]') : null;
-      if (!target) return;
-      e.preventDefault();
-      e.stopPropagation();
+    function shakeMoqWarning() {
       var warn = document.getElementById('samyak-cart-moq-warning');
       if (warn) {
         warn.scrollIntoView({ behavior: 'smooth', block: 'center' });
         warn.classList.add('is-shaking');
         setTimeout(function() { warn.classList.remove('is-shaking'); }, 600);
       }
+    }
+
+    var verifyingCheckout = false;
+    function verifyLiveCartAndProceedCheckout(checkoutUrl) {
+      if (verifyingCheckout) return;
+      if (moqEnabled && rawCartTotal < 200000) {
+        shakeMoqWarning();
+        return;
+      }
+      if (!moqEnabled) {
+        if (checkoutUrl) {
+          window.location.href = checkoutUrl;
+        } else if (cartForm) {
+          cartForm.dataset.samyakMoqVerified = '1';
+          cartForm.submit();
+        }
+        return;
+      }
+
+      verifyingCheckout = true;
+      var submitBtn = document.getElementById('samyak-checkout-submit');
+      var origLabel = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'VERIFYING BAG...';
+      }
+
+      fetch('/cart.js', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+        .then(function(r) {
+          if (!r.ok) throw new Error('Unable to verify live cart subtotal.');
+          return r.json();
+        })
+        .then(function(cartData) {
+          var updates = {};
+          if (cartData && Array.isArray(cartData.items)) {
+            cartData.items.forEach(function(item) {
+              if (item && item.key) updates[item.key] = item.quantity;
+            });
+          }
+          if (Object.keys(updates).length === 0) return { ok: true, cart: cartData, stockMsg: '' };
+          return fetch('/cart/update.js', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ updates: updates })
+          }).then(function(res) {
+            return res.json().then(function(data) {
+              if (!res.ok) {
+                var msg = (data && (data.description || data.message)) || 'Stock availability adjusted your cart.';
+                return fetch('/cart.js', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+                  .then(function(r2) { return r2.json(); })
+                  .then(function(fresh) { return { ok: false, cart: fresh, stockMsg: msg }; });
+              }
+              return { ok: true, cart: data, stockMsg: '' };
+            });
+          });
+        })
+        .then(function(result) {
+          var freshCart = result.cart;
+          if (freshCart && typeof freshCart.total_price === 'number') {
+            rawCartTotal = freshCart.total_price;
+            updateSummaryDisplay();
+          }
+          var total = Number(freshCart && freshCart.total_price);
+          if (result.stockMsg) {
+            showCartError(result.stockMsg);
+          }
+          if (Number.isFinite(total) && total >= 200000 && freshCart.item_count > 0 && result.ok) {
+            window.location.href = checkoutUrl || '/checkout';
+            return;
+          }
+          verifyingCheckout = false;
+          if (submitBtn) {
+            submitBtn.innerHTML = origLabel;
+            updateSummaryDisplay();
+          }
+          shakeMoqWarning();
+        })
+        .catch(function(err) {
+          verifyingCheckout = false;
+          if (submitBtn) {
+            submitBtn.innerHTML = origLabel;
+            updateSummaryDisplay();
+          }
+          showCartError(err && err.message ? err.message : 'Unable to verify cart availability before checkout.');
+        });
+    }
+
+    // Intercept form submission if below wholesale MOQ or before live server verification
+    var cartForm = document.getElementById('samyak-main-cart-form');
+    if (cartForm) {
+      cartForm.addEventListener('submit', function(e) {
+        if (cartForm.dataset.samyakMoqVerified === '1') return;
+        e.preventDefault();
+        e.stopPropagation();
+        verifyLiveCartAndProceedCheckout('/checkout');
+        return false;
+      });
+    }
+
+    // Checkout submission handling: always verify live server subtotal & stock
+    var checkoutBtn = document.getElementById('samyak-checkout-submit');
+    if (checkoutBtn) {
+      checkoutBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        verifyLiveCartAndProceedCheckout('/checkout');
+        return false;
+      });
+    }
+
+    // Intercept any direct checkout link clicks across cart page
+    document.addEventListener('click', function(e) {
+      var target = e.target && e.target.closest ? e.target.closest('a[href*="/checkout"], button[name="checkout"], input[name="checkout"]') : null;
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var href = target.getAttribute('href');
+      verifyLiveCartAndProceedCheckout(href && href.indexOf('/checkout') > -1 ? href : '/checkout');
     }, true);
 
     updateSummaryDisplay();

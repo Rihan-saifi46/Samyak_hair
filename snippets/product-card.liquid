@@ -113,6 +113,9 @@
     "
   >
     {{ children }}
+    {% unless onboarding %}
+      {% render 'samyak-card-cart-control', product: product %}
+    {% endunless %}
   </div>
 </product-card>
 
@@ -258,7 +261,7 @@
       const CART_SVG = '<svg class="samyak-cart-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#181A19" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>';
       let toastTimer = null;
 
-      function showCardToast(msg, isError) {
+      function showCardToast(msg, variantOrIsError) {
         let toast = document.getElementById('samyak-card-atc-toast');
         if (!toast) {
           toast = document.createElement('div');
@@ -269,13 +272,17 @@
           document.body.appendChild(toast);
         }
         toast.textContent = msg;
-        toast.classList.toggle('is-error', Boolean(isError));
+        const isError = variantOrIsError === true || variantOrIsError === 'error';
+        const isWarning = variantOrIsError === 'warning';
+        toast.classList.toggle('is-error', isError);
+        toast.classList.toggle('is-warning', isWarning);
         toast.classList.add('is-visible');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           toast.classList.remove('is-visible');
-        }, 2800);
+        }, (isError || isWarning) ? 5000 : 2800);
       }
+      window.showSamyakToast = showCardToast;
 
       function applyCartDrawerHtml(html) {
         if (!html) return false;
@@ -322,7 +329,304 @@
           badge.textContent = count;
           badge.classList.toggle('visually-hidden', count === 0);
         });
-        document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: cart } }));
+        syncCardQuantityControls(cart);
+        document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: cart, source: 'samyak-card' } }));
+      }
+
+      const pendingProducts = new Set();
+
+      function syncCardQuantityControls(cart) {
+        if (!cart || !Array.isArray(cart.items)) return;
+        const items = cart.items;
+        const byProduct = new Map();
+        for (const item of items) {
+          const pid = String(item.product_id || '');
+          if (!pid) continue;
+          if (!byProduct.has(pid)) {
+            byProduct.set(pid, { qty: 0, lines: [] });
+          }
+          const entry = byProduct.get(pid);
+          entry.qty += Number(item.quantity || 0);
+          entry.lines.push(item);
+        }
+
+        document.querySelectorAll('.samyak-card-cart-ctrl').forEach((ctrl) => {
+          const pid = String(ctrl.dataset.productId || '');
+          if (!pid) return;
+          const entry = byProduct.get(pid);
+          const qty = entry ? entry.qty : 0;
+          const lines = entry ? entry.lines : [];
+          const matchCount = lines.length;
+
+          ctrl.dataset.qty = String(qty);
+          ctrl.dataset.matchingVariants = String(matchCount);
+          if (matchCount === 1) {
+            ctrl.dataset.variantId = String(lines[0].variant_id || ctrl.dataset.defaultVariantId || '');
+            ctrl.dataset.lineKey = String(lines[0].key || '');
+          } else {
+            ctrl.dataset.variantId = String(ctrl.dataset.defaultVariantId || '');
+            ctrl.dataset.lineKey = '';
+          }
+
+          ctrl.classList.toggle('is-in-cart', qty > 0);
+          const addBtn = ctrl.querySelector('[data-card-action="add"]');
+          const stepper = ctrl.querySelector('.samyak-card-qty-stepper');
+          const valEl = ctrl.querySelector('.samyak-card-qty-val');
+          if (valEl) valEl.textContent = String(qty);
+          if (addBtn) addBtn.hidden = qty > 0;
+          if (stepper) stepper.hidden = qty <= 0;
+        });
+      }
+
+      function fetchAndSyncCardControls() {
+        return fetch('/cart.js', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((cart) => {
+            if (cart) syncCardQuantityControls(cart);
+            return cart;
+          })
+          .catch(() => null);
+      }
+
+      function setCtrlLoading(ctrl, loading) {
+        ctrl.classList.toggle('is-loading', loading);
+        const addBtn = ctrl.querySelector('[data-card-action="add"]');
+        const labelEl = ctrl.querySelector('.samyak-card-inline-atc__label');
+        const decBtn = ctrl.querySelector('[data-card-action="dec"]');
+        const incBtn = ctrl.querySelector('[data-card-action="inc"]');
+        if (addBtn) {
+          addBtn.classList.toggle('is-loading', loading);
+          if (ctrl.dataset.available !== 'false') addBtn.disabled = loading;
+          if (labelEl && ctrl.dataset.available !== 'false') {
+            labelEl.textContent = loading ? 'ADDING...' : 'ADD TO CART';
+          }
+        }
+        if (decBtn) decBtn.disabled = loading;
+        if (incBtn) incBtn.disabled = loading;
+      }
+
+      function openQuickShopOrProduct(ctrl, triggerEl) {
+        const card = (triggerEl && triggerEl.closest('.product-card')) || ctrl.closest('.product-card');
+        const quickShopTrigger = card ? card.querySelector('[data-quick-shop-trigger]') : null;
+        if (quickShopTrigger) {
+          quickShopTrigger.click();
+          return;
+        }
+        const handle = ctrl.dataset.productHandle || '';
+        if (handle) {
+          window.location.href = '/products/' + encodeURIComponent(handle);
+        }
+      }
+
+      document.addEventListener(
+        'click',
+        function (e) {
+          const actionBtn = e.target.closest('.samyak-card-cart-ctrl [data-card-action]');
+          if (!actionBtn) return;
+
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+
+          const ctrl = actionBtn.closest('.samyak-card-cart-ctrl');
+          if (!ctrl) return;
+
+          const pid = String(ctrl.dataset.productId || '');
+          if (!pid || pendingProducts.has(pid)) return;
+
+          const action = actionBtn.dataset.cardAction;
+          const available = ctrl.dataset.available !== 'false';
+          const hasVariants = ctrl.dataset.hasVariants === 'true';
+          const matchingVariants = Number(ctrl.dataset.matchingVariants || 0);
+          const currentQty = Number(ctrl.dataset.qty || 0);
+          const variantId = ctrl.dataset.variantId || ctrl.dataset.defaultVariantId;
+          const lineKey = ctrl.dataset.lineKey || '';
+
+          if (!available) {
+            showCardToast('Sorry, this product is currently out of stock and could not be added to your cart.', true);
+            return;
+          }
+
+          // Multi-variant safeguard: prompt via Quick Shop rather than adding/removing an arbitrary default
+          if (action === 'add' && hasVariants) {
+            openQuickShopOrProduct(ctrl, actionBtn);
+            return;
+          }
+          if (action === 'inc' && hasVariants && matchingVariants > 1) {
+            openQuickShopOrProduct(ctrl, actionBtn);
+            return;
+          }
+          if (action === 'dec' && hasVariants && matchingVariants > 1) {
+            showCardToast('Multiple variants in bag — adjust quantities in cart.', false);
+            const themeDrawer = document.getElementById('cart-drawer');
+            if (themeDrawer && typeof themeDrawer.open === 'function') {
+              themeDrawer.open();
+            } else if (themeDrawer) {
+              themeDrawer.setAttribute('open', '');
+            }
+            return;
+          }
+
+          if (!variantId) {
+            showCardToast('Please select a variant option.', true);
+            openQuickShopOrProduct(ctrl, actionBtn);
+            return;
+          }
+
+          pendingProducts.add(pid);
+          setCtrlLoading(ctrl, true);
+
+          let req;
+          if (action === 'add') {
+            req = fetch('/cart/add.js', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({
+                items: [{ id: Number(variantId), quantity: 1 }],
+                sections: 'cart-drawer-section',
+                sections_url: window.location.pathname
+              })
+            }).then((res) =>
+              res.json().then((data) => {
+                if (!res.ok) throw new Error((data && (data.description || data.message)) || 'Sorry, this product is currently out of stock and could not be added to your cart.');
+                return { type: 'add', data: data };
+              })
+            );
+          } else {
+            const nextQty = action === 'inc' ? currentQty + 1 : Math.max(0, currentQty - 1);
+            req = fetch('/cart/change.js', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({
+                id: lineKey || String(variantId),
+                quantity: nextQty,
+                sections: 'cart-drawer-section',
+                sections_url: window.location.pathname
+              })
+            }).then((res) =>
+              res.json().then((data) => {
+                if (!res.ok) throw new Error((data && (data.description || data.message)) || 'Unable to update quantity.');
+                return { type: 'change', data: data };
+              })
+            );
+          }
+
+          req
+            .then((result) => {
+              const sectionHtml = result.data && result.data.sections && result.data.sections['cart-drawer-section'];
+              const drawerRefresh = applyCartDrawerHtml(sectionHtml)
+                ? Promise.resolve()
+                : fetch('/cart?section_id=cart-drawer-section')
+                    .then((r) => r.text())
+                    .then((html) => applyCartDrawerHtml(html))
+                    .catch(() => {});
+
+              const cartPromise =
+                result.type === 'change' && result.data && Array.isArray(result.data.items)
+                  ? Promise.resolve(result.data)
+                  : fetch('/cart.js', { headers: { 'Accept': 'application/json' }, cache: 'no-store' }).then((r) => r.json());
+
+              return Promise.all([drawerRefresh, cartPromise]).then(([, cart]) => {
+                const confirmedLine = cart && Array.isArray(cart.items)
+                  ? cart.items.find((i) => String(i.variant_id) === String(variantId))
+                  : null;
+                const confirmedQty = confirmedLine ? Number(confirmedLine.quantity || 0) : 0;
+                if (cart) syncAllCartCounts(cart);
+                if (action === 'add') {
+                  if (confirmedQty <= currentQty) {
+                    showCardToast('Sorry, this product is currently out of stock and could not be added to your cart.', true);
+                  } else {
+                    showCardToast('Added to bag!', false);
+                  }
+                } else if (action === 'inc' && confirmedQty <= currentQty) {
+                  const availLabel = confirmedQty === 1 ? '1 piece is' : confirmedQty + ' pieces are';
+                  showCardToast('Limited Stock Available! Only ' + availLabel + ' available in stock.', 'warning');
+                } else if (action === 'dec' && cart && !cart.items.some((i) => String(i.product_id) === pid)) {
+                  showCardToast('Removed from bag.', false);
+                }
+                if (window.location.pathname === '/cart') {
+                  window.location.reload();
+                }
+              });
+            })
+            .catch((err) => {
+              fetchAndSyncCardControls().then((cart) => {
+                const line = cart && Array.isArray(cart.items)
+                  ? cart.items.find((i) => String(i.variant_id) === String(variantId))
+                  : null;
+                const curServerQty = line ? Number(line.quantity || 0) : 0;
+                if (action === 'add' && curServerQty === 0) {
+                  showCardToast('Sorry, this product is currently out of stock and could not be added to your cart.', true);
+                } else if (curServerQty > 0 && (action === 'inc' || action === 'add')) {
+                  const availLabel = curServerQty === 1 ? '1 piece is' : curServerQty + ' pieces are';
+                  showCardToast('Limited Stock Available! Only ' + availLabel + ' available in stock.', 'warning');
+                } else {
+                  showCardToast((err && err.message) ? err.message : 'Unable to update bag.', true);
+                }
+              });
+            })
+            .finally(() => {
+              pendingProducts.delete(pid);
+              setCtrlLoading(ctrl, false);
+            });
+        },
+        true
+      );
+
+      document.addEventListener('cart:updated', function (e) {
+        if (e.detail && e.detail.source === 'samyak-card') return;
+        if (e.detail && e.detail.cart && Array.isArray(e.detail.cart.items)) {
+          syncCardQuantityControls(e.detail.cart);
+        } else {
+          fetchAndSyncCardControls();
+        }
+      });
+
+      document.addEventListener('shopify:cart:refresh', function () {
+        fetchAndSyncCardControls();
+      });
+
+      document.addEventListener('cart:lines-update', function (e) {
+        if (e && e.promise && typeof e.promise.then === 'function') {
+          e.promise
+            .then((res) => {
+              if (res && res.detail && Array.isArray(res.detail.items)) {
+                syncCardQuantityControls({ items: res.detail.items });
+              } else {
+                fetchAndSyncCardControls();
+              }
+            })
+            .catch(() => {
+              fetchAndSyncCardControls();
+            });
+        } else {
+          fetchAndSyncCardControls();
+        }
+      });
+
+      window.addEventListener('pageshow', fetchAndSyncCardControls);
+      document.addEventListener('shopify:section:load', fetchAndSyncCardControls);
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', fetchAndSyncCardControls);
+      } else {
+        fetchAndSyncCardControls();
+      }
+
+      let cardSyncScheduled = false;
+      const debouncedCardSync = () => {
+        if (!cardSyncScheduled) {
+          cardSyncScheduled = true;
+          requestAnimationFrame(() => {
+            cardSyncScheduled = false;
+            fetchAndSyncCardControls();
+          });
+        }
+      };
+      const syncContainers = document.querySelectorAll('.product-grid, .resource-list, .samyak-pab-grid, [data-hydration-key]');
+      if (syncContainers.length > 0) {
+        const obs = new MutationObserver(debouncedCardSync);
+        syncContainers.forEach((c) => obs.observe(c, { childList: true }));
       }
 
       document.addEventListener(

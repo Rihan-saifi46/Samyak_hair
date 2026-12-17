@@ -224,16 +224,11 @@
     "people_also_bought": {
       "type": "collection-people-also-bought",
       "settings": {}
-    },
-    "customer_reviews": {
-      "type": "wholesale-reviews",
-      "settings": {}
     }
   },
   "order": [
     "section",
     "main",
-    "people_also_bought",
-    "customer_reviews"
+    "people_also_bought"
   ]
 }

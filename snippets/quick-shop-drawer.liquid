@@ -762,100 +762,123 @@
         btnText.textContent = 'ADDING...';
         if (feedbackEl) feedbackEl.style.display = 'none';
 
-        fetch('/cart/add.js', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            items: [{
-              id: selectedVariant.id,
-              quantity: 1
-            }]
-          })
-        })
-        .then(function(res) {
-          if (!res.ok) {
-            return res.json().then(function(err) { throw err; });
-          }
-          return res.json();
-        })
-        .then(function(item) {
-          btnText.textContent = '✓ ADDED TO BAG';
-          addBtn.classList.add('is-added');
-
-          // 1. Refresh background cart drawer section HTML via synchronized Section Rendering API
-          fetch('/cart?section_id=cart-drawer-section')
-            .then(function(r) { return r.text(); })
-            .then(function(html) {
-              var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
-              var parser = new DOMParser();
-              var doc = parser.parseFromString(html, 'text/html');
-              var newInner = doc.querySelector('.cart-drawer__inner');
-              var curInner = container ? container.querySelector('.cart-drawer__inner') : document.querySelector('.cart-drawer__inner');
-              if (newInner && curInner) {
-                curInner.innerHTML = newInner.innerHTML;
-                curInner.className = newInner.className;
-              }
-              var scrollContent = document.querySelector('#cart-drawer .cart-drawer__content');
-              if (scrollContent) scrollContent.scrollTop = 0;
-            })
-            .catch(function(err) {
-              console.warn('[QuickShop] Cart section refresh error:', err);
-            });
-
-          // 2. Refresh cart counts and badges
-          fetch('/cart.js')
-            .then(function(r) { return r.json(); })
-            .then(function(cart) {
-              document.querySelectorAll('.cart-count, [data-cart-count], .header-actions__cart-icon, .cart-count-bubble').forEach(function(el) {
-                if (el.classList.contains('header-actions__cart-icon')) {
-                  el.classList.toggle('header-actions__cart-icon--has-cart', cart.item_count > 0);
-                }
-                var bubble = el.querySelector('.header-actions__cart-count') || el.querySelector('.cart-count-bubble') || el;
-                if (bubble && bubble !== el) bubble.textContent = cart.item_count;
-                else if (el.classList.contains('cart-count-bubble')) el.textContent = cart.item_count;
+        fetch('/cart.js', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+          .then(function(r) { return r.ok ? r.json() : { items: [] }; })
+          .then(function(beforeCart) {
+            var beforeQty = 0;
+            if (Array.isArray(beforeCart && beforeCart.items)) {
+              beforeCart.items.forEach(function(it) {
+                if (String(it.variant_id) === String(selectedVariant.id)) beforeQty += Number(it.quantity || 0);
               });
-
-              document.querySelectorAll('.theme-drawer__badge').forEach(function(badge) {
-                badge.textContent = cart.item_count;
-                badge.classList.toggle('visually-hidden', cart.item_count === 0);
-              });
-
-              // Dispatch standard cart event
-              document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: cart } }));
-            });
-
-          // 3. Close Quick Shop drawer and slide open native <cart-drawer>
-          setTimeout(function() {
-            closeDrawer();
-            addBtn.disabled = false;
-            addBtn.classList.remove('is-added');
-            btnText.textContent = 'ADD TO BAG';
-
-            var themeDrawer = document.getElementById('cart-drawer');
-            if (themeDrawer && typeof themeDrawer.open === 'function') {
-              themeDrawer.open();
-            } else if (themeDrawer) {
-              themeDrawer.classList.add('active');
-              themeDrawer.setAttribute('open', '');
             }
 
-            requestAnimationFrame(function() {
-              var scrollContent = document.querySelector('#cart-drawer .cart-drawer__content');
-              if (scrollContent) scrollContent.scrollTop = 0;
+            return fetch('/cart/add.js', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({
+                items: [{
+                  id: selectedVariant.id,
+                  quantity: 1
+                }]
+              })
+            })
+            .then(function(res) {
+              return res.json().then(function(data) {
+                return { ok: res.ok, data: data, beforeQty: beforeQty };
+              });
             });
-          }, 350);
-        })
-        .catch(function(err) {
-          addBtn.disabled = false;
-          btnText.textContent = 'ADD TO BAG';
-          if (feedbackEl) {
-            feedbackEl.style.display = 'block';
-            feedbackEl.textContent = err.description || err.message || 'Unable to add to bag. Please try again.';
-          }
-        });
+          })
+          .then(function(addResult) {
+            return fetch('/cart.js', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+              .then(function(r) { return r.ok ? r.json() : { items: [], item_count: 0 }; })
+              .then(function(afterCart) {
+                var afterQty = 0;
+                if (Array.isArray(afterCart && afterCart.items)) {
+                  afterCart.items.forEach(function(it) {
+                    if (String(it.variant_id) === String(selectedVariant.id)) afterQty += Number(it.quantity || 0);
+                  });
+                }
+                var actualAdded = Math.max(0, afterQty - addResult.beforeQty);
+                if (actualAdded === 0) {
+                  var msg = addResult.beforeQty === 0
+                    ? 'Sorry, this product is currently out of stock and could not be added to your cart.'
+                    : ((addResult.data && (addResult.data.description || addResult.data.message)) || 'Unable to add more quantity due to available stock.');
+                  throw new Error(msg);
+                }
+
+                btnText.textContent = '✓ ADDED TO BAG';
+                addBtn.classList.add('is-added');
+
+                // 1. Refresh background cart drawer section HTML via synchronized Section Rendering API
+                fetch('/cart?section_id=cart-drawer-section')
+                  .then(function(r) { return r.text(); })
+                  .then(function(html) {
+                    var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
+                    var parser = new DOMParser();
+                    var doc = parser.parseFromString(html, 'text/html');
+                    var newInner = doc.querySelector('.cart-drawer__inner');
+                    var curInner = container ? container.querySelector('.cart-drawer__inner') : document.querySelector('.cart-drawer__inner');
+                    if (newInner && curInner) {
+                      curInner.innerHTML = newInner.innerHTML;
+                      curInner.className = newInner.className;
+                    }
+                    var scrollContent = document.querySelector('#cart-drawer .cart-drawer__content');
+                    if (scrollContent) scrollContent.scrollTop = 0;
+                  })
+                  .catch(function(err) {
+                    console.warn('[QuickShop] Cart section refresh error:', err);
+                  });
+
+                // 2. Refresh cart counts and badges
+                document.querySelectorAll('.cart-count, [data-cart-count], .header-actions__cart-icon, .cart-count-bubble').forEach(function(el) {
+                  if (el.classList.contains('header-actions__cart-icon')) {
+                    el.classList.toggle('header-actions__cart-icon--has-cart', afterCart.item_count > 0);
+                  }
+                  var bubble = el.querySelector('.header-actions__cart-count') || el.querySelector('.cart-count-bubble') || el;
+                  if (bubble && bubble !== el) bubble.textContent = afterCart.item_count;
+                  else if (el.classList.contains('cart-count-bubble')) el.textContent = afterCart.item_count;
+                });
+
+                document.querySelectorAll('.theme-drawer__badge').forEach(function(badge) {
+                  badge.textContent = afterCart.item_count;
+                  badge.classList.toggle('visually-hidden', afterCart.item_count === 0);
+                });
+
+                document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: afterCart } }));
+
+                // 3. Close Quick Shop drawer and slide open native <cart-drawer>
+                setTimeout(function() {
+                  closeDrawer();
+                  addBtn.disabled = false;
+                  addBtn.classList.remove('is-added');
+                  btnText.textContent = 'ADD TO BAG';
+
+                  var themeDrawer = document.getElementById('cart-drawer');
+                  if (themeDrawer && typeof themeDrawer.open === 'function') {
+                    themeDrawer.open();
+                  } else if (themeDrawer) {
+                    themeDrawer.classList.add('active');
+                    themeDrawer.setAttribute('open', '');
+                  }
+
+                  requestAnimationFrame(function() {
+                    var scrollContent = document.querySelector('#cart-drawer .cart-drawer__content');
+                    if (scrollContent) scrollContent.scrollTop = 0;
+                  });
+                }, 350);
+              });
+          })
+          .catch(function(err) {
+            addBtn.disabled = false;
+            btnText.textContent = 'ADD TO BAG';
+            if (feedbackEl) {
+              feedbackEl.style.display = 'block';
+              feedbackEl.textContent = (err && (err.description || err.message)) || 'Unable to add to bag. Please try again.';
+            }
+          });
       });
 
       // Product data cache for on-demand asynchronous fetching and hover prefetching
