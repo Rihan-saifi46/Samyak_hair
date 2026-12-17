@@ -12,7 +12,7 @@ function assert(condition, message) {
     console.log(`✅ PASS: ${message}`);
   }
 }
-
+ 
 console.log('--- QA Test Suite: Additional UI Improvements & Navigation Update ---\n');
 
 // TASK 1: Product Card Final Refinement

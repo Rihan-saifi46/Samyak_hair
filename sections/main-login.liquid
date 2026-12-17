@@ -11,11 +11,11 @@
       <div class="samyak-auth-logo-wrap">
         <a href="{{ routes.root_url }}" aria-label="Samyak Hair Accessories">
           <img
-            src="{{ 'samyak-logo-emerald.jpg' | asset_url }}"
+            src="{{ 'samyak-logo-brand.jpg' | asset_url }}"
             alt="SAMYAK HAIR ACCESSORIES"
             class="samyak-auth-logo-img"
-            width="180"
-            height="46"
+            width="1024"
+            height="201"
             loading="eager"
           >
         </a>
@@ -63,11 +63,11 @@
       <div class="samyak-auth-logo-wrap">
         <a href="{{ routes.root_url }}" aria-label="Samyak Hair Accessories">
           <img
-            src="{{ 'samyak-logo-emerald.jpg' | asset_url }}"
+            src="{{ 'samyak-logo-brand.jpg' | asset_url }}"
             alt="SAMYAK HAIR ACCESSORIES"
             class="samyak-auth-logo-img"
-            width="180"
-            height="46"
+            width="1024"
+            height="201"
             loading="eager"
           >
         </a>
@@ -227,9 +227,10 @@
   }
 
   .samyak-auth-logo-img {
-    height: 48px;
+    height: auto;
     width: auto;
-    max-width: 200px;
+    max-width: min(220px, 100%);
+    max-height: 44px;
     object-fit: contain;
     display: block;
   }

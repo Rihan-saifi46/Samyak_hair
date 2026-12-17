@@ -6,6 +6,7 @@
 
 {% liquid
   assign jdgm_reviews_html = shop.metafields.judgeme.all_reviews
+  assign jdgm_carousel_html = shop.metafields.judgeme.featured_carousel
   assign jdgm_rating = shop.metafields.judgeme.all_reviews_rating
   assign jdgm_count_raw = shop.metafields.judgeme.all_reviews_count.value | default: shop.metafields.judgeme.all_reviews_count | default: 0
   assign jdgm_count = jdgm_count_raw | plus: 0
@@ -24,11 +25,17 @@
     </p>
   </div>
 
-  {% if jdgm_reviews_html != blank %}
+  {% if jdgm_reviews_html != blank and jdgm_reviews_html contains 'jdgm-rev__' %}
     <div class="samyak-reviews-live-widget">
-      <div class="jdgm-widget jdgm-all-reviews-widget">
+      <div class="jdgm-widget jdgm-all-reviews-widget" data-from-snippet="true">
         {{ shop.metafields.judgeme.all_reviews_header }}
         {{ jdgm_reviews_html }}
+      </div>
+    </div>
+  {% elsif jdgm_carousel_html != blank and jdgm_carousel_html contains 'class="jdgm-carousel-item' %}
+    <div class="samyak-reviews-live-widget">
+      <div class="jdgm-carousel-wrapper" data-from-snippet="true">
+        {{ jdgm_carousel_html }}
       </div>
     </div>
   {% else %}

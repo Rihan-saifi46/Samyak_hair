@@ -1,6 +1,7 @@
 import { Component } from '@theme/component';
 import { onDocumentLoaded, changeMetaThemeColor, setHeaderMenuStyle } from '@theme/utilities';
 import {
+  getScrollContainer,
   getScrollTop,
   getScrollEventTarget,
   getIntersectionRoot,
@@ -153,8 +154,10 @@ class HeaderComponent extends Component {
     if (this.#scrollContainer) {
       this.#scrollContainer.removeEventListener('scroll', this.#handleWindowScroll);
       this.#scrollContainer = getScrollEventTarget();
-      this.#scrollContainer.addEventListener('scroll', this.#handleWindowScroll);
+      this.#scrollContainer.addEventListener('scroll', this.#handleWindowScroll, { passive: true });
     }
+
+    this.#lastScrollTop = Math.max(0, getScrollTop());
 
     // Recreate IntersectionObserver with the new root
     this.#intersectionObserver?.disconnect();
@@ -171,21 +174,33 @@ class HeaderComponent extends Component {
     });
   };
 
+  /**
+   * Returns true when an interactive header menu, search suggestion panel, or drawer is open,
+   * so scrolling never unexpectedly hides an active control.
+   */
+  #hasActiveHeaderOverlay = () => {
+    if (this.querySelector('#Details-menu-drawer-container[open]')) return true;
+    if (this.querySelector('.samyak-nav-dropdown-wrap.is-open, .samyak-nav-dropdown-wrap:hover, .samyak-nav-dropdown-wrap:focus-within')) {
+      return true;
+    }
+    if (this.querySelector('.samyak-hdr-predict-results:not([hidden])')) return true;
+    const activeEl = document.activeElement;
+    if (activeEl instanceof HTMLElement && activeEl.closest('#header-component .samyak-hdr-search-box')) {
+      return true;
+    }
+    return false;
+  };
+
   #updateScrollState = () => {
     const stickyMode = this.getAttribute('sticky');
-    if (!this.#offscreen && stickyMode !== 'always') return;
-
-    const scrollTop = getScrollTop();
-    const headerTop = this.getBoundingClientRect().top;
-    const isScrollingUp = scrollTop < this.#lastScrollTop;
-    const isAtTop = headerTop >= 0;
-
-    if (this.#timeout) {
-      clearTimeout(this.#timeout);
-      this.#timeout = null;
-    }
+    const scrollTop = Math.max(0, getScrollTop());
 
     if (stickyMode === 'always') {
+      if (!this.#offscreen) return;
+      const headerTop = this.getBoundingClientRect().top;
+      const isScrollingUp = scrollTop < this.#lastScrollTop;
+      const isAtTop = headerTop >= 0;
+
       if (isAtTop) {
         this.dataset.scrollDirection = 'none';
       } else if (isScrollingUp) {
@@ -198,24 +213,53 @@ class HeaderComponent extends Component {
       return;
     }
 
-    if (isScrollingUp) {
-      if (isAtTop) {
-        // reset sticky state when header is scrolled up to natural position
-        this.#offscreen = false;
-        this.dataset.stickyState = 'inactive';
-        this.dataset.scrollDirection = 'none';
-      } else {
-        // show sticky header when scrolling up
-        this.dataset.stickyState = 'active';
-        this.dataset.scrollDirection = 'up';
-      }
-    } else if (this.dataset.stickyState === 'active') {
-      this.dataset.scrollDirection = 'none';
+    if (stickyMode !== 'scroll-up') return;
 
-      this.dataset.stickyState = 'idle';
-    } else {
+    if (this.#timeout) {
+      clearTimeout(this.#timeout);
+      this.#timeout = null;
+    }
+
+    if (this.#hasActiveHeaderOverlay()) {
+      delete this.dataset.headerHidden;
+      this.dataset.stickyState = scrollTop > 12 ? 'active' : 'inactive';
+      this.#lastScrollTop = scrollTop;
+      return;
+    }
+
+    const hideThreshold = Math.max(120, this.offsetHeight + 48);
+
+    if (scrollTop <= 12) {
+      delete this.dataset.headerHidden;
+      this.dataset.stickyState = 'inactive';
       this.dataset.scrollDirection = 'none';
-      this.dataset.stickyState = 'idle';
+      this.#lastScrollTop = scrollTop;
+      return;
+    }
+
+    const delta = scrollTop - this.#lastScrollTop;
+    if (Math.abs(delta) < 8) return;
+
+    const scrollEl = getScrollContainer();
+    const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+
+    if (delta < 0 && maxScroll > 0 && scrollTop >= maxScroll - 6) {
+      this.#lastScrollTop = scrollTop;
+      return;
+    }
+
+    if (delta > 0) {
+      if (scrollTop > hideThreshold) {
+        this.dataset.headerHidden = 'true';
+      } else {
+        delete this.dataset.headerHidden;
+      }
+      this.dataset.scrollDirection = 'down';
+      this.dataset.stickyState = 'inactive';
+    } else {
+      delete this.dataset.headerHidden;
+      this.dataset.scrollDirection = 'up';
+      this.dataset.stickyState = 'active';
     }
 
     this.#lastScrollTop = scrollTop;
@@ -228,11 +272,12 @@ class HeaderComponent extends Component {
 
     const stickyMode = this.getAttribute('sticky');
     if (stickyMode) {
+      this.#lastScrollTop = Math.max(0, getScrollTop());
       this.#observeStickyPosition(stickyMode === 'always');
 
       if (stickyMode === 'scroll-up' || stickyMode === 'always') {
         this.#scrollContainer = getScrollEventTarget();
-        this.#scrollContainer.addEventListener('scroll', this.#handleWindowScroll);
+        this.#scrollContainer.addEventListener('scroll', this.#handleWindowScroll, { passive: true });
       }
 
       scrollContainerMediaQuery.addEventListener('change', this.#handleBreakpointChange);

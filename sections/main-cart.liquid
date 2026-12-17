@@ -202,7 +202,7 @@
                     </span>
                   {% else %}
                     <span class="samyak-cart-wholesale-status">
-                      Wholesale MOQ: Add <strong>{{ threshold_diff | money }}</strong> more to reach <strong>₹2,000</strong>
+                      Minimum order value is ₹2,000. Please add products worth <strong>{{ threshold_diff | money }}</strong> more to proceed.
                     </span>
                   {% endif %}
                 </div>
@@ -251,7 +251,7 @@
             {% unless is_wholesale_met %}
               <div class="samyak-cart-moq-warning" id="samyak-cart-moq-warning" role="alert">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C53030" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:1px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                <span>Wholesale MOQ is <strong>₹2,000</strong>. Please add <strong>{{ threshold_diff | money }}</strong> more of inventory to proceed.</span>
+                <span>Minimum order value is <strong>₹2,000</strong>. Please add products worth <strong>{{ threshold_diff | money }}</strong> more to proceed.</span>
               </div>
             {% endunless %}
 
@@ -1142,7 +1142,11 @@
           return data;
         });
       })
-      .then(function() {
+      .then(function(data) {
+        if (data && typeof data.total_price === 'number') {
+          rawCartTotal = data.total_price;
+          updateSummaryDisplay();
+        }
         window.location.reload();
       })
       .catch(function(err) {
@@ -1184,9 +1188,15 @@
         if (moqProgress) moqProgress.style.width = pct + '%';
         if (moqStatus) {
           moqStatus.className = 'samyak-cart-wholesale-status';
-          moqStatus.innerHTML = 'Wholesale MOQ: Add <strong>' + formatMoney(diff) + '</strong> more to reach <strong>₹2,000</strong>';
+          moqStatus.innerHTML = 'Minimum order value is ₹2,000. Please add products worth <strong>' + formatMoney(diff) + '</strong> more to proceed.';
         }
-        if (moqWarn) moqWarn.style.display = 'flex';
+        if (moqWarn) {
+          moqWarn.style.display = 'flex';
+          var warnSpan = moqWarn.querySelector('span');
+          if (warnSpan) {
+            warnSpan.innerHTML = 'Minimum order value is <strong>₹2,000</strong>. Please add products worth <strong>' + formatMoney(diff) + '</strong> more to proceed.';
+          }
+        }
         if (checkoutBtn) {
           checkoutBtn.disabled = true;
           checkoutBtn.setAttribute('aria-disabled', 'true');
@@ -1230,6 +1240,21 @@
         }
       });
     }
+
+    // Intercept any direct checkout link clicks if below wholesale MOQ
+    document.addEventListener('click', function(e) {
+      if (!moqEnabled || rawCartTotal >= 200000) return;
+      var target = e.target && e.target.closest ? e.target.closest('a[href*="/checkout"], button[name="checkout"], input[name="checkout"]') : null;
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var warn = document.getElementById('samyak-cart-moq-warning');
+      if (warn) {
+        warn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        warn.classList.add('is-shaking');
+        setTimeout(function() { warn.classList.remove('is-shaking'); }, 600);
+      }
+    }, true);
 
     updateSummaryDisplay();
   })();

@@ -38,7 +38,7 @@
             </span>
           {% else %}
             <span class="cart-wholesale-bar__status">
-              Wholesale MOQ: Add <strong>{{ threshold_diff | money }}</strong> more to reach <strong>₹2,000</strong>
+              Minimum order value is ₹2,000. Please add products worth <strong>₹{{ threshold_diff | money_without_currency }}</strong> more to proceed.
             </span>
           {% endif %}
         </div>
@@ -297,7 +297,7 @@
 <div class="cart__ctas">
   {% unless is_wholesale_met or cart == empty %}
     <div class="cart-wholesale-warning" role="alert">
-      <span>Wholesale MOQ is <strong>₹2,000</strong>. Add <strong>{{ threshold_diff | money }}</strong> more to checkout.</span>
+      <span>Minimum order value is <strong>₹2,000</strong>. Please add products worth <strong>₹{{ threshold_diff | money_without_currency }}</strong> more to proceed.</span>
     </div>
   {% endunless %}
 
@@ -316,6 +316,7 @@
       name="checkout"
       {% if cart == empty or is_wholesale_met == false %}
         disabled
+        aria-disabled="true"
       {% endif %}
       form="cart-form"
     >
@@ -325,7 +326,7 @@
     </button>
   </div>
 
-  {% if additional_checkout_buttons and settings.show_accelerated_checkout_buttons %}
+  {% if additional_checkout_buttons and settings.show_accelerated_checkout_buttons and is_wholesale_met %}
     <div
       class="
         additional-checkout-buttons

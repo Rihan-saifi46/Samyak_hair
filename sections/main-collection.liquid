@@ -46,12 +46,29 @@
     <div
       class="collection-wrapper grid gap-style{% if section.settings.product_grid_width == 'full-width' %} collection-wrapper--grid-full-width{% endif %}"
     >
-      {% content_for 'block',
-        type: 'filters',
-        id: 'filters',
-        results: collection,
-        results_size: collection.products_count
+      {% liquid
+        assign collection_has_active_filters = false
+        for filter in collection.filters
+          if filter.active_values.size > 0 or filter.min_value.value != blank or filter.max_value.value != blank
+            assign collection_has_active_filters = true
+            break
+          endif
+        endfor
+
+        assign show_collection_filters = true
+        if collection.all_products_count == 0 and collection_has_active_filters == false
+          assign show_collection_filters = false
+        endif
       %}
+
+      {% if show_collection_filters %}
+        {% content_for 'block',
+          type: 'filters',
+          id: 'filters',
+          results: collection,
+          results_size: collection.products_count
+        %}
+      {% endif %}
 
       {% assign products_per_page = section.settings.products_per_page | default: 30 %}
       {% if section.settings.enable_infinite_scroll %}

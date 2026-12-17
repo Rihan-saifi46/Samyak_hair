@@ -52,6 +52,7 @@
 
     <!-- Footer Action: Buy All -->
     <div class="samyak-wl-footer" id="samyak-wl-footer">
+      <div class="samyak-wl-status-msg" id="samyak-wl-status-msg" role="status" aria-live="polite" hidden></div>
       <button type="button" class="samyak-wl-buy-all-btn" id="samyak-wl-buy-all-btn">
         <span>BUY ALL</span>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 6px;">
@@ -350,6 +351,35 @@
     opacity: 0.6;
     cursor: not-allowed;
   }
+
+  .samyak-wl-status-msg {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', sans-serif);
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .samyak-wl-status-msg--success {
+    background: #ECFDF3;
+    border: 1px solid #BBF7D0;
+    color: #113B32;
+  }
+
+  .samyak-wl-status-msg--warning {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #92400E;
+  }
+
+  .samyak-wl-status-msg--error {
+    background: #FFF5F5;
+    border: 1px solid #FED7D7;
+    color: #C53030;
+  }
 </style>
 
 <script>
@@ -489,6 +519,11 @@
     }
 
     function openWishlistDrawer() {
+      var statusEl = document.getElementById('samyak-wl-status-msg');
+      if (statusEl) {
+        statusEl.hidden = true;
+        statusEl.textContent = '';
+      }
       renderWishlistDrawer();
       var drawer = document.getElementById('samyak-wishlist-drawer');
       if (drawer) {
@@ -534,135 +569,295 @@
           openWishlistDrawer();
         }
       });
-      // Buy All to Cart
+      // Buy All to Cart (single-batch /cart/add.js with sections rendering & graceful fallback)
       var buyAllBtn = document.getElementById('samyak-wl-buy-all-btn');
+      var statusMsgEl = document.getElementById('samyak-wl-status-msg');
+      var isBuyingAll = false;
+
+      function setStatusMsg(text, tone) {
+        if (!statusMsgEl) return;
+        if (!text) {
+          statusMsgEl.hidden = true;
+          statusMsgEl.textContent = '';
+          statusMsgEl.className = 'samyak-wl-status-msg';
+          return;
+        }
+        statusMsgEl.textContent = text;
+        statusMsgEl.className = 'samyak-wl-status-msg samyak-wl-status-msg--' + (tone || 'success');
+        statusMsgEl.hidden = false;
+      }
+
+      function applyCartDrawerHtml(html) {
+        if (!html) return false;
+        var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, 'text/html');
+        var newInner = doc.querySelector('.cart-drawer__inner');
+        var curInner = container ? container.querySelector('.cart-drawer__inner') : document.querySelector('.cart-drawer__inner');
+        if (newInner && curInner) {
+          curInner.innerHTML = newInner.innerHTML;
+          curInner.className = newInner.className;
+          var scrollContent = document.querySelector('#cart-drawer .cart-drawer__content');
+          if (scrollContent) scrollContent.scrollTop = 0;
+          return true;
+        }
+        return false;
+      }
+
+      function syncAllCartBadges(cart) {
+        if (!cart || typeof cart.item_count !== 'number') return;
+        var count = cart.item_count;
+
+        var hdrCartBadge = document.getElementById('samyak-header-cart-count');
+        if (hdrCartBadge) {
+          hdrCartBadge.textContent = count;
+          hdrCartBadge.style.display = count > 0 ? 'flex' : 'none';
+        }
+
+        var mbnCartBadge = document.getElementById('samyak-mbn-cart-count');
+        if (mbnCartBadge) {
+          mbnCartBadge.textContent = count;
+          mbnCartBadge.style.display = count > 0 ? 'flex' : 'none';
+        }
+
+        document.querySelectorAll('.cart-count, [data-cart-count], .header-actions__cart-icon, .cart-count-bubble').forEach(function(el) {
+          if (el.classList.contains('header-actions__cart-icon')) {
+            el.classList.toggle('header-actions__cart-icon--has-cart', count > 0);
+          }
+          var bubble = el.querySelector('.header-actions__cart-count') || el.querySelector('.cart-count-bubble') || el;
+          if (bubble && bubble !== el) bubble.textContent = count;
+          else if (el.classList.contains('cart-count-bubble')) el.textContent = count;
+        });
+
+        document.querySelectorAll('.theme-drawer__badge').forEach(function(badge) {
+          badge.textContent = count;
+          badge.classList.toggle('visually-hidden', count === 0);
+        });
+
+        document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: cart } }));
+      }
+
+      function resolveMissingVariant(item) {
+        var storedVarId = (typeof item === 'object' && item !== null && item.variant_id) ? Number(item.variant_id) : NaN;
+        var qty = (typeof item === 'object' && item !== null && Number(item.quantity) > 0) ? Math.floor(Number(item.quantity)) : 1;
+        var title = (typeof item === 'object' && item !== null && item.title) ? String(item.title) : 'Item';
+        var handle = (typeof item === 'object' && item !== null && item.handle) ? String(item.handle) : '';
+
+        if (!isNaN(storedVarId) && storedVarId > 0) {
+          return Promise.resolve({ id: storedVarId, quantity: qty, title: title, handle: handle });
+        }
+
+        if (!handle) return Promise.resolve(null);
+
+        return fetch('/products/' + encodeURIComponent(handle) + '.js')
+          .then(function(res) {
+            if (!res.ok) throw new Error('Product fetch failed');
+            return res.json();
+          })
+          .then(function(prod) {
+            var variants = Array.isArray(prod && prod.variants) ? prod.variants : [];
+            var availVariant = variants.find(function(v) { return v.available; });
+            return availVariant ? { id: Number(availVariant.id), quantity: qty, title: title, handle: handle } : null;
+          })
+          .catch(function() {
+            return null;
+          });
+      }
+
+      function verifyAvailableVariants(entries) {
+        return Promise.all(entries.map(function(entry) {
+          if (!entry.handle) return Promise.resolve(entry);
+          return fetch('/products/' + encodeURIComponent(entry.handle) + '.js')
+            .then(function(res) {
+              if (!res.ok) return null;
+              return res.json();
+            })
+            .then(function(prod) {
+              var variants = Array.isArray(prod && prod.variants) ? prod.variants : [];
+              var matched = variants.find(function(v) { return Number(v.id) === Number(entry.id) && v.available; });
+              if (matched) return { id: Number(matched.id), quantity: entry.quantity, title: entry.title, handle: entry.handle };
+              var fallback = variants.find(function(v) { return v.available; });
+              return fallback ? { id: Number(fallback.id), quantity: entry.quantity, title: entry.title, handle: entry.handle } : null;
+            })
+            .catch(function() {
+              return null;
+            });
+        }));
+      }
+
+      function deduplicateEntries(entries) {
+        var byVariant = new Map();
+        entries.forEach(function(entry) {
+          if (!entry || !entry.id || isNaN(Number(entry.id))) return;
+          var key = String(entry.id);
+          if (!byVariant.has(key)) {
+            byVariant.set(key, {
+              id: Number(entry.id),
+              quantity: Math.max(1, Number(entry.quantity) || 1),
+              title: entry.title || 'Item',
+              handle: entry.handle || ''
+            });
+          }
+        });
+        return Array.from(byVariant.values());
+      }
+
+      function postBatchAdd(entries, includeSection) {
+        var payload = {
+          items: entries.map(function(entry) {
+            return { id: entry.id, quantity: entry.quantity };
+          })
+        };
+        if (includeSection !== false) {
+          payload.sections = 'cart-drawer-section';
+          payload.sections_url = window.location.pathname;
+        }
+
+        return fetch('/cart/add.js', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        }).then(function(res) {
+          return res.json().then(function(data) {
+            if (!res.ok) {
+              var err = new Error((data && (data.description || data.message)) || 'Unable to add items');
+              err.status = res.status;
+              err.data = data;
+              throw err;
+            }
+            return data;
+          });
+        });
+      }
+
+      async function addIndividuallyFallback(entries) {
+        var addedItems = [];
+        for (var i = 0; i < entries.length; i++) {
+          var entry = entries[i];
+          try {
+            var res = await postBatchAdd([entry], false);
+            if (res && Array.isArray(res.items)) {
+              addedItems = addedItems.concat(res.items);
+            } else {
+              addedItems.push({ id: entry.id, quantity: entry.quantity });
+            }
+          } catch (_itemErr) {
+            // Skip unavailable, sold-out, or invalid variant and continue remaining items.
+          }
+        }
+        return addedItems;
+      }
+
       if (buyAllBtn) {
         buyAllBtn.addEventListener('click', function(e) {
           e.preventDefault();
+          if (isBuyingAll) return;
+
           var list = getWishlist();
           if (!list || list.length === 0) return;
 
+          isBuyingAll = true;
+          setStatusMsg('', 'success');
           var origHtml = buyAllBtn.innerHTML;
           buyAllBtn.disabled = true;
-          buyAllBtn.innerHTML = '<span>ADDING ALL TO BAG...</span>';
+          buyAllBtn.setAttribute('aria-busy', 'true');
+          buyAllBtn.innerHTML = '<span>ADDING ' + list.length + (list.length === 1 ? ' ITEM...' : ' ITEMS...') + '</span>';
 
-          // Resolve all available variant IDs
-          var promises = list.map(function(item) {
-            var storedVarId = (typeof item === 'object' && item !== null && item.variant_id) ? Number(item.variant_id) : NaN;
-            if (typeof item === 'object' && item !== null && item.handle) {
-              return fetch('/products/' + encodeURIComponent(item.handle) + '.js')
-                .then(function(res) {
-                  if (!res.ok) throw new Error('Product fetch failed');
-                  return res.json();
-                })
-                .then(function(prod) {
-                  var variants = Array.isArray(prod && prod.variants) ? prod.variants : [];
-                  if (!isNaN(storedVarId) && storedVarId > 0) {
-                    var matched = variants.find(function(v) { return Number(v.id) === storedVarId && v.available; });
-                    if (matched) return { id: matched.id, quantity: 1 };
-                  }
-                  var availVariant = variants.find(function(v) { return v.available; });
-                  return availVariant ? { id: availVariant.id, quantity: 1 } : null;
-                })
-                .catch(function() {
-                  return (!isNaN(storedVarId) && storedVarId > 0) ? { id: storedVarId, quantity: 1 } : null;
-                });
-            }
-            return Promise.resolve((!isNaN(storedVarId) && storedVarId > 0) ? { id: storedVarId, quantity: 1 } : null);
-          });
+          Promise.all(list.map(resolveMissingVariant)).then(function(resolved) {
+            var uniqueItems = deduplicateEntries(resolved);
+            var skippedCount = list.length - uniqueItems.length;
 
-          Promise.all(promises).then(function(results) {
-            var itemsToAdd = results.filter(function(r) { return r && r.id; });
-            if (itemsToAdd.length === 0) {
-              buyAllBtn.innerHTML = '<span>NO ITEMS FOUND</span>';
-              setTimeout(function() {
-                buyAllBtn.disabled = false;
-                buyAllBtn.innerHTML = origHtml;
-              }, 2000);
+            if (uniqueItems.length === 0) {
+              setStatusMsg('No available wishlist items could be added.', 'error');
+              isBuyingAll = false;
+              buyAllBtn.disabled = false;
+              buyAllBtn.removeAttribute('aria-busy');
+              buyAllBtn.innerHTML = origHtml;
               return;
             }
 
-            fetch('/cart/add.js', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-              },
-              body: JSON.stringify({ items: itemsToAdd })
-            })
-            .then(function(res) {
-              if (!res.ok) {
-                return res.json().then(function(err) { throw err; });
-              }
-              return res.json();
-            })
-            .then(function() {
-              buyAllBtn.innerHTML = '<span>✓ ADDED ALL TO BAG</span>';
-
-              // Refresh cart drawer section HTML via Section Rendering API
-              fetch('/cart?section_id=cart-drawer-section')
-                .then(function(r) { return r.text(); })
-                .then(function(html) {
-                  var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
-                  var parser = new DOMParser();
-                  var doc = parser.parseFromString(html, 'text/html');
-                  var newInner = doc.querySelector('.cart-drawer__inner');
-                  var curInner = container ? container.querySelector('.cart-drawer__inner') : document.querySelector('.cart-drawer__inner');
-                  if (newInner && curInner) {
-                    curInner.innerHTML = newInner.innerHTML;
-                    curInner.className = newInner.className;
+            return postBatchAdd(uniqueItems, true)
+              .catch(function() {
+                // Fallback when batch contains an unavailable/sold-out/invalid variant:
+                // verify product JSON in parallel, retry batch if any pruned, else add valid items individually.
+                return verifyAvailableVariants(uniqueItems).then(function(verified) {
+                  var candidates = deduplicateEntries(verified);
+                  if (candidates.length === 0) {
+                    throw new Error('All selected wishlist items are currently unavailable or sold out.');
                   }
-                  var scrollContent = document.querySelector('#cart-drawer .cart-drawer__content');
-                  if (scrollContent) scrollContent.scrollTop = 0;
-                })
-                .catch(function(err) {
-                  console.warn('[Wishlist] Cart section refresh error:', err);
-                });
 
-              // Refresh cart count and badges
-              fetch('/cart.js')
-                .then(function(r) { return r.json(); })
-                .then(function(cart) {
-                  document.querySelectorAll('.cart-count, [data-cart-count], .header-actions__cart-icon, .cart-count-bubble').forEach(function(el) {
-                    if (el.classList.contains('header-actions__cart-icon')) {
-                      el.classList.toggle('header-actions__cart-icon--has-cart', cart.item_count > 0);
+                  var tryBatchOrSingle = candidates.length < uniqueItems.length
+                    ? postBatchAdd(candidates, true).catch(function() {
+                        return addIndividuallyFallback(candidates).then(function(addedItems) {
+                          return { items: addedItems, sections: {} };
+                        });
+                      })
+                    : addIndividuallyFallback(candidates).then(function(addedItems) {
+                        return { items: addedItems, sections: {} };
+                      });
+
+                  return tryBatchOrSingle.then(function(res) {
+                    var addedCount = (res && Array.isArray(res.items)) ? res.items.length : 0;
+                    skippedCount = Math.max(0, list.length - addedCount);
+                    if (addedCount === 0) {
+                      throw new Error('All selected wishlist items are currently unavailable or sold out.');
                     }
-                    var bubble = el.querySelector('.header-actions__cart-count') || el.querySelector('.cart-count-bubble') || el;
-                    if (bubble && bubble !== el) bubble.textContent = cart.item_count;
-                    else if (el.classList.contains('cart-count-bubble')) el.textContent = cart.item_count;
+                    return res;
                   });
-
-                  document.querySelectorAll('.theme-drawer__badge').forEach(function(badge) {
-                    badge.textContent = cart.item_count;
-                    badge.classList.toggle('visually-hidden', cart.item_count === 0);
-                  });
-
-                  document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: cart } }));
                 });
+              })
+              .then(function(addResponse) {
+                var sectionHtml = addResponse && addResponse.sections && addResponse.sections['cart-drawer-section'];
+                var addedCount = (addResponse && Array.isArray(addResponse.items)) ? addResponse.items.length : uniqueItems.length;
 
-              // Close wishlist drawer and open cart drawer
-              setTimeout(function() {
-                closeWishlistDrawer();
-                buyAllBtn.disabled = false;
-                buyAllBtn.innerHTML = origHtml;
+                var drawerRefreshPromise = applyCartDrawerHtml(sectionHtml)
+                  ? Promise.resolve()
+                  : fetch('/cart?section_id=cart-drawer-section')
+                      .then(function(r) { return r.text(); })
+                      .then(function(html) { applyCartDrawerHtml(html); })
+                      .catch(function(err) { console.warn('[Wishlist] Cart section refresh error:', err); });
 
-                var themeDrawer = document.getElementById('cart-drawer');
-                if (themeDrawer && typeof themeDrawer.open === 'function') {
-                  themeDrawer.open();
-                } else if (themeDrawer) {
-                  themeDrawer.classList.add('active');
-                  themeDrawer.setAttribute('open', '');
-                }
-              }, 400);
-            })
-            .catch(function(err) {
-              console.error('[Wishlist] Add all to cart error:', err);
-              buyAllBtn.innerHTML = '<span>ERROR ADDING ITEMS</span>';
-              setTimeout(function() {
-                buyAllBtn.disabled = false;
-                buyAllBtn.innerHTML = origHtml;
-              }, 2000);
-            });
+                var cartStatePromise = fetch('/cart.js')
+                  .then(function(r) { return r.json(); })
+                  .then(function(cart) { syncAllCartBadges(cart); })
+                  .catch(function(err) { console.warn('[Wishlist] Cart count refresh error:', err); });
+
+                return Promise.all([drawerRefreshPromise, cartStatePromise]).then(function() {
+                  if (skippedCount > 0) {
+                    setStatusMsg('Added ' + addedCount + ' item(s) to bag (' + skippedCount + ' unavailable skipped).', 'warning');
+                  } else {
+                    setStatusMsg('Added all ' + addedCount + ' item(s) to bag!', 'success');
+                  }
+
+                  buyAllBtn.innerHTML = '<span>✓ ADDED TO BAG</span>';
+
+                  setTimeout(function() {
+                    closeWishlistDrawer();
+                    isBuyingAll = false;
+                    buyAllBtn.disabled = false;
+                    buyAllBtn.removeAttribute('aria-busy');
+                    buyAllBtn.innerHTML = origHtml;
+
+                    var themeDrawer = document.getElementById('cart-drawer');
+                    if (themeDrawer && typeof themeDrawer.open === 'function') {
+                      themeDrawer.open();
+                    } else if (themeDrawer) {
+                      themeDrawer.classList.add('active');
+                      themeDrawer.setAttribute('open', '');
+                    }
+                  }, skippedCount > 0 ? 700 : 120);
+                });
+              });
+          }).catch(function(err) {
+            console.error('[Wishlist] Add all to cart error:', err);
+            setStatusMsg((err && err.message) ? err.message : 'Unable to add wishlist items to bag.', 'error');
+            isBuyingAll = false;
+            buyAllBtn.disabled = false;
+            buyAllBtn.removeAttribute('aria-busy');
+            buyAllBtn.innerHTML = origHtml;
           });
         });
       }

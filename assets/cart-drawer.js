@@ -35,6 +35,8 @@ class CartDrawerComponent extends Component {
     this.#themeDrawer?.addEventListener(DrawerOpenEvent.eventName, this.#handleDrawerOpen);
     this.addEventListener(ThemeEvents.cartSectionRestored, this.#handleCartSectionRestored);
     this.addEventListener('click', this.#handleInstallmentsClick, true);
+    this.addEventListener('click', this.#handleCheckoutGuard, true);
+    this.addEventListener('submit', this.#handleFormSubmitGuard, true);
     this.addEventListener('click', this.#handleViewCartClick);
 
     // The restore path sets [open] before this module loads, so the
@@ -51,8 +53,54 @@ class CartDrawerComponent extends Component {
     this.#themeDrawer?.removeEventListener(DrawerOpenEvent.eventName, this.#handleDrawerOpen);
     this.removeEventListener(ThemeEvents.cartSectionRestored, this.#handleCartSectionRestored);
     this.removeEventListener('click', this.#handleInstallmentsClick, true);
+    this.removeEventListener('click', this.#handleCheckoutGuard, true);
+    this.removeEventListener('submit', this.#handleFormSubmitGuard, true);
     this.removeEventListener('click', this.#handleViewCartClick);
   }
+
+  /**
+   * Returns true if the wholesale ₹2,000 minimum order requirement is enabled and unmet.
+   */
+  #isBelowMoqThreshold() {
+    const bar = this.querySelector('.cart-wholesale-bar');
+    if (!(bar instanceof HTMLElement)) return false;
+    const threshold = Number(bar.dataset.threshold || 200000);
+    const current = Number(bar.dataset.current || 0);
+    return Number.isFinite(threshold) && Number.isFinite(current) && current < threshold;
+  }
+
+  /**
+   * Prevents bypassing the ₹2,000 minimum via checkout buttons or direct checkout links.
+   * @param {MouseEvent} event
+   */
+  #handleCheckoutGuard = (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const checkoutEl = target?.closest('#checkout, button[name="checkout"], input[name="checkout"], a[href*="/checkout"]');
+    if (!checkoutEl || !this.#isBelowMoqThreshold()) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    const warn = this.querySelector('.cart-wholesale-warning, .cart-wholesale-bar');
+    if (warn instanceof HTMLElement) {
+      warn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
+
+  /**
+   * Prevents form submission (e.g. pressing Enter) when cart subtotal is below ₹2,000.
+   * @param {SubmitEvent} event
+   */
+  #handleFormSubmitGuard = (event) => {
+    const form = event.target instanceof HTMLFormElement ? event.target : null;
+    if (!form || !this.#isBelowMoqThreshold()) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    const warn = this.querySelector('.cart-wholesale-warning, .cart-wholesale-bar');
+    if (warn instanceof HTMLElement) {
+      warn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
 
   /**
    * Handles clicking the VIEW CART button to navigate directly to the cart page.

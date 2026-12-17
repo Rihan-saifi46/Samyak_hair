@@ -1,13 +1,14 @@
 {% comment %}
-  Section contract: 3D Stacked Perspective Carousel for Collections Showcase
-  Renders the interactive 3D Coverflow carousel ("FOR EVERY YOU") featuring the 5 Hair Accessory collections.
+  Section contract: "FOR EVERY YOU" 2-Tab 10-Category Horizontal Slider
+  Renders Tab 1 (Hair Essentials) and Tab 2 (Jewelry, Bridal & More) with 5 flat
+  category cards each, horizontal navigation arrows, and responsive touch sliding.
 {% endcomment %}
 
 {% render 'homepage-category-grid', section: section %}
 
 {% schema %}
 {
-  "name": "3D Collection Carousel",
+  "name": "For Every U Categories",
   "settings": [
     {
       "type": "text",
@@ -20,6 +21,18 @@
       "id": "subheading",
       "label": "Subheading",
       "default": "For every mood, moment, and milestone — there is a piece that speaks your style."
+    },
+    {
+      "type": "text",
+      "id": "tab_1_label",
+      "label": "Tab 1 Label",
+      "default": "Hair Essentials"
+    },
+    {
+      "type": "text",
+      "id": "tab_2_label",
+      "label": "Tab 2 Label",
+      "default": "Jewelry, Bridal & More"
     },
     {
       "type": "color",
@@ -42,13 +55,29 @@
   ],
   "blocks": [
     {
-      "type": "collection_slide",
-      "name": "Collection Slide",
+      "type": "category_card",
+      "name": "Category Card",
       "settings": [
+        {
+          "type": "select",
+          "id": "tab",
+          "label": "Tab Group",
+          "options": [
+            {
+              "value": "tab_1",
+              "label": "Tab 1 — Hair Essentials"
+            },
+            {
+              "value": "tab_2",
+              "label": "Tab 2 — Jewelry, Bridal & More"
+            }
+          ],
+          "default": "tab_1"
+        },
         {
           "type": "text",
           "id": "title",
-          "label": "Collection Title"
+          "label": "Category Title"
         },
         {
           "type": "collection",
@@ -70,39 +99,7 @@
   ],
   "presets": [
     {
-      "name": "Wholesale Category Grid",
-      "blocks": [
-        {
-          "type": "collection_slide",
-          "settings": {
-            "title": "HAIR CLIPS / CLUTCHERS"
-          }
-        },
-        {
-          "type": "collection_slide",
-          "settings": {
-            "title": "HAIR BAND"
-          }
-        },
-        {
-          "type": "collection_slide",
-          "settings": {
-            "title": "KIDS"
-          }
-        },
-        {
-          "type": "collection_slide",
-          "settings": {
-            "title": "FALSE HAIR"
-          }
-        },
-        {
-          "type": "collection_slide",
-          "settings": {
-            "title": "SCRUNCHIES & RUBBERS"
-          }
-        }
-      ]
+      "name": "Wholesale Category Grid"
     }
   ]
 }

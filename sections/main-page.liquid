@@ -12,12 +12,17 @@
     if page.handle contains 'policy' or page.handle contains 'privacy' or page.handle contains 'privay' or page.handle contains 'shipping' or page.handle contains 'refund' or page.handle contains 'return' or page.handle contains 'terms'
       assign is_policy_page = true
     endif
+
+    assign is_about_page = false
+    if page.handle == 'about-us' or page.handle == 'about'
+      assign is_about_page = true
+    endif
   %}
 
   <div
     class="section-background{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}"
   ></div>
-  <div class="section page-width-content{% if is_policy_page %} samyak-policy-page{% endif %}{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}">
+  <div class="section page-width-content{% if is_policy_page %} samyak-policy-page{% endif %}{% if is_about_page %} samyak-about-page{% endif %}{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}">
     <div
       class="
         spacing-style
@@ -37,6 +42,29 @@
 {% endif %}
 
 {% stylesheet %}
+  .section.page-width-content.samyak-policy-page {
+    --page-margin: max(22px, var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+    --page-content-width: 60rem;
+    --page-width: calc(var(--page-content-width) + (var(--page-margin) * 2));
+  }
+
+  @media screen and (min-width: 750px) {
+    .section.page-width-content.samyak-policy-page {
+      --page-margin: max(48px, var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+    }
+  }
+
+  @media screen and (min-width: 1100px) {
+    .section.page-width-content.samyak-policy-page {
+      --page-margin: max(64px, var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+    }
+  }
+
+  .samyak-policy-page .section-content-wrapper {
+    padding-block-end: max(var(--padding-block-end, 0px), clamp(36px, 5vw, 64px));
+  }
+
+  .samyak-policy-page .section-content-wrapper,
   .samyak-policy-page .text-block {
     align-items: flex-start;
   }
@@ -52,9 +80,150 @@
     text-align: start;
   }
 
+  .samyak-policy-page .text-block h1 {
+    font-size: clamp(1.625rem, 1.35rem + 1.2vw, 2.25rem);
+    line-height: 1.25;
+    margin-block: 0 0.75rem;
+  }
+
+  .samyak-policy-page .text-block.rte {
+    font-size: clamp(0.96875rem, 0.94rem + 0.16vw, 1.0625rem);
+    line-height: 1.72;
+  }
+
+  .samyak-policy-page .text-block.rte p {
+    font-size: clamp(0.96875rem, 0.94rem + 0.16vw, 1.0625rem);
+    line-height: 1.72;
+    margin-block: 0 1rem;
+  }
+
+  .samyak-policy-page .text-block.rte p:last-child {
+    margin-block-end: 0;
+  }
+
+  .samyak-policy-page .text-block.rte h2 {
+    font-size: clamp(1.25rem, 1.12rem + 0.6vw, 1.55rem);
+    font-weight: 600;
+    line-height: 1.32;
+    margin-block: 1.75rem 0.75rem;
+  }
+
+  .samyak-policy-page .text-block.rte :is(h3, h4) {
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.22rem);
+    font-weight: 600;
+    line-height: 1.4;
+    margin-block: 1.4rem 0.55rem;
+  }
+
   .samyak-policy-page .text-block.rte :is(ol, ul) {
     margin-inline: 0;
+    margin-block: 0.25rem 1.15rem;
     padding-inline-start: 1.5em;
+  }
+
+  .samyak-policy-page .text-block.rte li {
+    font-size: clamp(0.96875rem, 0.94rem + 0.16vw, 1.0625rem);
+    line-height: 1.72;
+    margin-block-end: 0.45rem;
+  }
+
+  /* About Us Page: ~80% desktop width centered, left-aligned, comfortable internal padding */
+  .section.page-width-content.samyak-about-page {
+    --page-margin: max(18px, var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+    --page-content-width: 100%;
+    --page-width: calc(var(--page-content-width) + (var(--page-margin) * 2));
+  }
+
+  @media screen and (min-width: 750px) {
+    .section.page-width-content.samyak-about-page {
+      --page-margin: max(36px, var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+      --page-content-width: 88vw;
+      --page-width: calc(var(--page-content-width) + (var(--page-margin) * 2));
+    }
+  }
+
+  @media screen and (min-width: 1024px) {
+    .section.page-width-content.samyak-about-page {
+      --page-margin: 10vw;
+      --page-content-width: 80vw;
+      --page-width: calc(var(--page-content-width) + (var(--page-margin) * 2));
+    }
+  }
+
+  .samyak-about-page .section-content-wrapper {
+    width: 100%;
+    box-sizing: border-box;
+    padding-inline: clamp(16px, 2.5vw, 36px);
+    padding-block: clamp(28px, 4vw, 48px) clamp(40px, 5vw, 68px);
+    align-items: flex-start;
+  }
+
+  .samyak-about-page .text-block {
+    align-items: flex-start;
+    width: 100%;
+    max-inline-size: 100%;
+    --width: 100%;
+    --max-width: 100%;
+    --text-align: start;
+  }
+
+  .samyak-about-page .text-block--align-center,
+  .samyak-about-page .text-block--align-center > * {
+    margin-inline: 0;
+    text-align: start;
+  }
+
+  .samyak-about-page .text-block > *,
+  .samyak-about-page .text-block :is(h1, h2, h3, h4, h5, h6, p, ol, ul, li, div) {
+    max-inline-size: 100%;
+    text-align: start;
+  }
+
+  .samyak-about-page .text-block h1 {
+    font-size: clamp(1.625rem, 1.35rem + 1.2vw, 2.25rem);
+    line-height: 1.25;
+    margin-block: 0 0.75rem;
+  }
+
+  .samyak-about-page .text-block.rte {
+    font-size: clamp(0.96875rem, 0.94rem + 0.16vw, 1.0625rem);
+    line-height: 1.72;
+  }
+
+  .samyak-about-page .text-block.rte p {
+    font-size: clamp(0.96875rem, 0.94rem + 0.16vw, 1.0625rem);
+    line-height: 1.72;
+    margin-block: 0 1rem;
+  }
+
+  .samyak-about-page .text-block.rte p:last-child {
+    margin-block-end: 0;
+  }
+
+  .samyak-about-page .text-block.rte h2 {
+    font-size: clamp(1.25rem, 1.12rem + 0.6vw, 1.55rem);
+    font-weight: 600;
+    line-height: 1.32;
+    margin-block: 1.75rem 0.75rem;
+  }
+
+  .samyak-about-page .text-block.rte :is(h3, h4) {
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.22rem);
+    font-weight: 600;
+    line-height: 1.4;
+    margin-block: 1.4rem 0.55rem;
+  }
+
+  .samyak-about-page .text-block.rte :is(ol, ul) {
+    margin-inline: 0;
+    margin-block: 0.25rem 1.15rem;
+    padding-inline-start: 1.5em;
+  }
+
+  .samyak-about-page .text-block.rte li {
+    font-size: clamp(0.96875rem, 0.94rem + 0.16vw, 1.0625rem);
+    line-height: 1.72;
+    margin-block-end: 0.45rem;
   }
 {% endstylesheet %}
 

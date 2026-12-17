@@ -52,19 +52,22 @@
         {%- endif -%}
 
         {%- if link.links.size > 0 -%}
+          {%- assign is_large_dropdown = false -%}
+          {%- if link.links.size > 6 -%}
+            {%- assign is_large_dropdown = true -%}
+          {%- endif -%}
           <div class="samyak-nav-dropdown-wrap">
             <a
               href="javascript:void(0)"
-              onclick="event.preventDefault();"
-              style="cursor: default;"
-              class="samyak-nav-item{% if is_link_active %} is-active{% endif %}"
+              role="button"
+              class="samyak-nav-item samyak-nav-dropdown-trigger{% if is_link_active %} is-active{% endif %}"
               aria-haspopup="true"
               aria-expanded="false"
               {% if is_link_active %}aria-current="page"{% endif %}
             >
               {{ link.title | upcase }}
             </a>
-            <ul class="samyak-nav-dropdown-menu" role="menu">
+            <ul class="samyak-nav-dropdown-menu{% if is_large_dropdown %} samyak-nav-dropdown-menu--categories{% endif %}" role="menu">
               {%- for child_link in link.links -%}
                 {%- assign safe_child_url = child_link.url | replace: '/collections/scrunchie/scrunchie', '/collections/scrunchie' -%}
                 <li role="none">
@@ -285,52 +288,101 @@
     align-items: center;
   }
 
+  .samyak-nav-dropdown-trigger {
+    cursor: pointer;
+  }
+
   .samyak-dropdown-arrow {
     display: none !important;
   }
 
   .samyak-nav-dropdown-menu {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 6px);
     left: 0;
-    min-width: 190px;
-    background: #FFFFFF;
+    min-width: 210px;
+    max-width: min(300px, calc(100vw - 32px));
+    background: #FCFBF7;
     border: 1px solid #E4E0D6;
-    border-radius: 4px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(24, 26, 25, 0.08);
     list-style: none;
-    padding: 6px 0;
-    margin-top: 6px;
+    padding: 8px;
+    margin: 0;
+    max-height: min(360px, 65vh);
+    overflow-y: auto;
+    scrollbar-width: thin;
     opacity: 0;
     visibility: hidden;
+    pointer-events: none;
     transform: translateY(6px);
-    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
-    z-index: 100;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    z-index: 150;
   }
 
-  .samyak-nav-dropdown-wrap:hover .samyak-nav-dropdown-menu,
-  .samyak-nav-dropdown-wrap:focus-within .samyak-nav-dropdown-menu {
+  .samyak-nav-dropdown-menu::before {
+    content: "";
+    position: absolute;
+    top: -14px;
+    left: -16px;
+    right: -16px;
+    height: 16px;
+  }
+
+  .samyak-nav-dropdown-menu--categories {
+    left: 50%;
+    transform: translate(-50%, 6px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(195px, 1fr));
+    gap: 2px 10px;
+    width: max-content;
+    min-width: 430px;
+    max-width: min(520px, calc(100vw - 32px));
+    padding: 10px 12px;
+    max-height: min(340px, 62vh);
+  }
+
+  .samyak-nav-dropdown-wrap.is-hover-open .samyak-nav-dropdown-menu,
+  .samyak-nav-dropdown-wrap:focus-within .samyak-nav-dropdown-menu,
+  .samyak-nav-dropdown-wrap.is-open .samyak-nav-dropdown-menu {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
     transform: translateY(0);
+  }
+
+  .samyak-nav-dropdown-wrap.is-hover-open .samyak-nav-dropdown-menu--categories,
+  .samyak-nav-dropdown-wrap:focus-within .samyak-nav-dropdown-menu--categories,
+  .samyak-nav-dropdown-wrap.is-open .samyak-nav-dropdown-menu--categories {
+    transform: translate(-50%, 0);
   }
 
   .samyak-nav-dropdown-item {
     display: block;
-    padding: 9px 16px;
+    padding: 6px 12px;
     font-size: 11.5px;
-    letter-spacing: 0.05em;
+    line-height: 1.35;
+    letter-spacing: 0.04em;
     color: #2B2D2C;
     text-decoration: none;
     text-align: left;
-    white-space: nowrap;
-    transition: background 0.15s ease, color 0.15s ease;
+    white-space: normal;
+    border-radius: 5px;
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
 
   .samyak-nav-dropdown-item:hover,
   .samyak-nav-dropdown-item.is-active {
-    background: #FAF8F2;
-    color: #8C734B;
+    background: #EFECE4;
+    color: #113B32;
+  }
+
+  @media screen and (max-width: 1200px) {
+    .samyak-nav-dropdown-menu--categories {
+      min-width: 390px;
+      max-width: min(460px, calc(100vw - 32px));
+      grid-template-columns: repeat(2, minmax(170px, 1fr));
+    }
   }
 
   @media screen and (max-width: 1024px) {
@@ -435,6 +487,99 @@
 
     document.addEventListener('click', function(e) {
       if (searchBox && !searchBox.contains(e.target)) hideDropdown();
+    });
+
+    /* Dropdown hover-delay & keyboard/click accessibility for nav menus */
+    var dropdownWraps = document.querySelectorAll('.samyak-nav-dropdown-wrap');
+    var hoverTimers = new WeakMap();
+    var HOVER_CLOSE_DELAY_MS = 300;
+
+    function clearWrapTimer(wrap) {
+      var t = hoverTimers.get(wrap);
+      if (t) {
+        clearTimeout(t);
+        hoverTimers.delete(wrap);
+      }
+    }
+
+    function syncExpandedState(wrap) {
+      var trig = wrap.querySelector('.samyak-nav-dropdown-trigger');
+      if (!trig) return;
+      var expanded = wrap.classList.contains('is-open') || wrap.classList.contains('is-hover-open');
+      trig.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+
+    function closeAllNavDropdowns(exceptWrap) {
+      dropdownWraps.forEach(function(wrap) {
+        if (wrap === exceptWrap) return;
+        clearWrapTimer(wrap);
+        wrap.classList.remove('is-open', 'is-hover-open');
+        syncExpandedState(wrap);
+      });
+    }
+
+    dropdownWraps.forEach(function(wrap) {
+      var trigger = wrap.querySelector('.samyak-nav-dropdown-trigger');
+      if (!trigger) return;
+
+      wrap.addEventListener('mouseenter', function() {
+        clearWrapTimer(wrap);
+        closeAllNavDropdowns(wrap);
+        wrap.classList.add('is-hover-open');
+        syncExpandedState(wrap);
+      });
+
+      wrap.addEventListener('mouseleave', function() {
+        clearWrapTimer(wrap);
+        var timerId = setTimeout(function() {
+          wrap.classList.remove('is-hover-open');
+          syncExpandedState(wrap);
+          hoverTimers.delete(wrap);
+        }, HOVER_CLOSE_DELAY_MS);
+        hoverTimers.set(wrap, timerId);
+      });
+
+      wrap.addEventListener('focusout', function(e) {
+        if (!e.relatedTarget || !wrap.contains(e.relatedTarget)) {
+          wrap.classList.remove('is-open');
+          syncExpandedState(wrap);
+        }
+      });
+
+      trigger.addEventListener('click', function(e) {
+        e.preventDefault();
+        clearWrapTimer(wrap);
+        var willOpen = !wrap.classList.contains('is-open');
+        closeAllNavDropdowns(wrap);
+        wrap.classList.toggle('is-open', willOpen);
+        wrap.classList.toggle('is-hover-open', willOpen);
+        syncExpandedState(wrap);
+      });
+
+      trigger.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          clearWrapTimer(wrap);
+          var willOpen = !wrap.classList.contains('is-open');
+          closeAllNavDropdowns(wrap);
+          wrap.classList.toggle('is-open', willOpen);
+          wrap.classList.toggle('is-hover-open', willOpen);
+          syncExpandedState(wrap);
+        } else if (e.key === 'Escape') {
+          closeAllNavDropdowns();
+          trigger.focus();
+        }
+      });
+    });
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.samyak-nav-dropdown-wrap')) {
+        closeAllNavDropdowns();
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeAllNavDropdowns();
     });
   })();
 </script>

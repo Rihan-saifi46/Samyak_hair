@@ -1,6 +1,9 @@
 {% doc %}
-  Renders the interactive 3D Coverflow / Stacked Perspective Carousel ("FOR EVERY YOU") for Samyak Hair Accessories.
-  Features the 5 Hair Accessory collections in a horizontal 3D perspective layout with smooth rotation and depth.
+  Renders the "FOR EVERY YOU" continuous horizontal category carousel with all 10
+  Samyak Hair categories in flat editorial portrait cards, left/right navigation
+  arrows, and touch swipe support.
+
+  @param {object} section - The parent section object containing settings and blocks.
 {% enddoc %}
 
 {%- liquid
@@ -10,201 +13,190 @@
   assign subheading_color = section.settings.subheading_color | default: '#5C615E'
   assign background_color = section.settings.background_color | default: '#F7F5EE'
 
-  assign col1 = collections['claw-clip'] | default: collections['metal-claw'] | default: collections['claw-clips']
-  assign col2 = collections['headband'] | default: collections['hair-band'] | default: collections['hair-bands']
-  assign col3 = collections['bows-accessories'] | default: collections['bows'] | default: collections['kids-collection']
-  assign col4 = collections['hair-pin'] | default: collections['hair-pins'] | default: collections['hair-extensions']
-  assign col5 = collections['scrunchie'] | default: collections['scrunchies'] | default: collections['satin-scrunchies']
+  assign sec_uid = section.id | default: 'home'
 
-  # Verified collection featured images with 5 custom jewelry/hair accessory photography assets
-  assign default_img_1 = 'for-every-you-1.jpg' | asset_url
-  assign default_img_2 = 'for-every-you-2.jpg' | asset_url
-  assign default_img_3 = 'for-every-you-3.jpg' | asset_url
-  assign default_img_4 = 'for-every-you-4.jpg' | asset_url
-  assign default_img_5 = 'for-every-you-5.jpg' | asset_url
+  # Verified live Shopify collection objects (with localized fallback routes)
+  assign col_scrunchies = collections['scrunchie']
+  assign col_clutchers = collections['hair-clutchers']
+  assign col_bows = collections['korean-bows']
+  assign col_bands = collections['hair-bands']
+  assign col_pins = collections['korean-pins']
+  assign col_earrings = collections['anti-tarnish-earrings']
+  assign col_pendants = collections['anti-tarnish-pendents']
+  assign col_bridal = collections['bridal-hair-accessories-brooches']
+  assign col_extensions = collections['hair-extensions']
+  assign col_rubberbands = collections['hair-rubberbands']
 
-  assign default_titles = 'HAIR CLIPS / CLUTCHERS,HAIR BANDS,BOWS & ACCESSORIES,HAIR PINS & BROOCHES,SATIN SCRUNCHIES' | split: ','
-  assign default_alts = 'Wholesale Pearl & Floral Hair Clips,Wholesale Braided Pearl Hair Bands,Wholesale Ribbon Bow Hair Clips,Wholesale Crystal & Pearl Hair Pins,Wholesale Luxury Satin Scrunchies' | split: ','
-
-  assign default_imgs = default_img_1 | append: ',' | append: default_img_2 | append: ',' | append: default_img_3 | append: ',' | append: default_img_4 | append: ',' | append: default_img_5 | split: ','
-
-  # Exact collection routes matching merchant Shopify admin handles
-  assign url1 = col1.url | default: '/collections/claw-clip'
-  assign url2 = col2.url | default: '/collections/headband'
-  assign url3 = col3.url | default: '/collections/all'
-  assign url4 = col4.url | default: '/collections/hair-pin'
-  assign url5 = col5.url | default: '/collections/scrunchie'
-
-  assign has_custom_blocks = false
-  if section.blocks.size >= 5
-    assign has_custom_blocks = true
+  assign url_scrunchies = col_scrunchies.url
+  if url_scrunchies == blank
+    assign url_scrunchies = routes.collections_url | append: '/scrunchie'
   endif
+
+  assign url_clutchers = col_clutchers.url
+  if url_clutchers == blank
+    assign url_clutchers = routes.collections_url | append: '/hair-clutchers'
+  endif
+
+  assign url_bows = col_bows.url
+  if url_bows == blank
+    assign url_bows = routes.collections_url | append: '/korean-bows'
+  endif
+
+  assign url_bands = col_bands.url
+  if url_bands == blank
+    assign url_bands = routes.collections_url | append: '/hair-bands'
+  endif
+
+  assign url_pins = col_pins.url
+  if url_pins == blank
+    assign url_pins = routes.collections_url | append: '/korean-pins'
+  endif
+
+  assign url_earrings = col_earrings.url
+  if url_earrings == blank
+    assign url_earrings = routes.collections_url | append: '/anti-tarnish-earrings'
+  endif
+
+  assign url_pendants = col_pendants.url
+  if url_pendants == blank
+    assign url_pendants = routes.collections_url | append: '/anti-tarnish-pendents'
+  endif
+
+  assign url_bridal = col_bridal.url
+  if url_bridal == blank
+    assign url_bridal = routes.collections_url | append: '/bridal-hair-accessories-brooches'
+  endif
+
+  assign url_extensions = col_extensions.url
+  if url_extensions == blank
+    assign url_extensions = routes.collections_url | append: '/hair-extensions'
+  endif
+
+  assign url_rubberbands = col_rubberbands.url
+  if url_rubberbands == blank
+    assign url_rubberbands = routes.collections_url | append: '/hair-rubberbands'
+  endif
+
+  assign all_titles = 'Scrunchies|Hair Clutchers|Hair Bows|Hair Bands|Hair Pins|Anti Tarnish Earrings|Anti Tarnish Pendants|Bridal Accessories|Hair Extensions|Hair Rubberbands' | split: '|'
+  assign all_urls = url_scrunchies | append: '|' | append: url_clutchers | append: '|' | append: url_bows | append: '|' | append: url_bands | append: '|' | append: url_pins | append: '|' | append: url_earrings | append: '|' | append: url_pendants | append: '|' | append: url_bridal | append: '|' | append: url_extensions | append: '|' | append: url_rubberbands | split: '|'
+
+  assign img_1 = 'for-every-u-scrunchies.jpg' | asset_url
+  assign img_2 = 'for-every-u-hair-clutchers.jpg' | asset_url
+  assign img_3 = 'for-every-u-hair-bows.jpg' | asset_url
+  assign img_4 = 'for-every-u-hair-bands.jpg' | asset_url
+  assign img_5 = 'for-every-u-hair-pins.jpg' | asset_url
+  assign img_6 = 'for-every-u-anti-tarnish-earrings.jpg' | asset_url
+  assign img_7 = 'for-every-u-anti-tarnish-pendants.jpg' | asset_url
+  assign img_8 = 'for-every-u-bridal-accessories.jpg' | asset_url
+  assign img_9 = 'for-every-u-hair-extensions.jpg' | asset_url
+  assign img_10 = 'for-every-u-hair-rubberbands.jpg' | asset_url
+  assign all_imgs = img_1 | append: '|' | append: img_2 | append: '|' | append: img_3 | append: '|' | append: img_4 | append: '|' | append: img_5 | append: '|' | append: img_6 | append: '|' | append: img_7 | append: '|' | append: img_8 | append: '|' | append: img_9 | append: '|' | append: img_10 | split: '|'
+
+  assign all_alts = 'Wholesale Satin Scrunchies Collection|Wholesale Pearl & Floral Hair Clutchers|Wholesale Satin & Velvet Hair Bows|Wholesale Braided & Pearl Hair Bands|Wholesale Crystal & Pearl Hair Pins|Wholesale Anti Tarnish Earrings Collection|Wholesale Anti Tarnish Pendants Collection|Wholesale Bridal Hair Accessories Collection|Wholesale Hair Extensions Collection|Wholesale Hair Rubberbands Collection' | split: '|'
+
+  assign category_blocks = section.blocks | where: 'type', 'category_card'
 -%}
 
 <section
-  class="sc-section"
-  id="sc-section-{{ section.id | default: 'home' }}"
-  style="--sc-bg: {{ background_color }}; --sc-heading-color: {{ heading_color }}; --sc-subheading-color: {{ subheading_color }};"
-  aria-label="Collections Showcase"
+  class="feu-section"
+  id="feu-section-{{ sec_uid }}"
+  style="--feu-bg: {{ background_color }}; --feu-heading-color: {{ heading_color }}; --feu-subheading-color: {{ subheading_color }};"
+  aria-labelledby="feu-heading-{{ sec_uid }}"
 >
-  <div class="sc-container">
-    <header class="sc-header">
-      <h2 class="sc-heading" id="sc-heading-{{ section.id | default: 'home' }}">{{ heading }}</h2>
-      <p class="sc-subheading">{{ subheading }}</p>
+  <div class="feu-container">
+    <header class="feu-header">
+      <h2 class="feu-heading" id="feu-heading-{{ sec_uid }}">{{ heading | escape }}</h2>
+      {% if subheading != blank %}
+        <p class="feu-subheading">{{ subheading | escape }}</p>
+      {% endif %}
     </header>
 
-    <div class="sc-carousel-wrapper">
-      <!-- Left Navigation Control -->
+    <div class="feu-slider-shell">
       <button
         type="button"
-        class="sc-nav-btn sc-nav-prev"
-        aria-label="Previous Collection"
-        title="Previous collection"
+        class="feu-nav-btn feu-nav-prev"
+        aria-label="Previous categories"
+        title="Previous"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
+        <span aria-hidden="true">&#8249;</span>
       </button>
 
-      <!-- 3D Perspective Stage -->
-      <div
-        class="sc-stage"
-        role="region"
-        aria-roledescription="carousel"
-        aria-labelledby="sc-heading-{{ section.id | default: 'home' }}"
-      >
-        {%- if has_custom_blocks -%}
-          {%- for block in section.blocks limit: 5 -%}
+      <div class="feu-track" tabindex="0" aria-label="{{ heading | escape }}">
+        {% if category_blocks.size > 0 %}
+          {% for block in category_blocks %}
             {%- liquid
               assign idx = forloop.index0
-              case idx
-                when 0
-                  assign offset_val = 0
-                  assign default_url = url1
-                when 1
-                  assign offset_val = 1
-                  assign default_url = url2
-                when 2
-                  assign offset_val = 2
-                  assign default_url = url3
-                when 3
-                  assign offset_val = -2
-                  assign default_url = url4
-                when 4
-                  assign offset_val = -1
-                  assign default_url = url5
-              endcase
+              assign fallback_title = all_titles[idx] | default: 'Category'
+              assign fallback_url = all_urls[idx] | default: routes.collections_url
+              assign fallback_img = all_imgs[idx] | default: img_1
+              assign fallback_alt = all_alts[idx] | default: fallback_title
 
-              assign card_title = block.settings.title | default: block.settings.collection.title | default: default_titles[idx]
-              assign card_url = block.settings.custom_link | default: block.settings.collection.url | default: default_url
+              assign card_title = block.settings.title | default: block.settings.collection.title | default: fallback_title
+              assign card_alt = block.settings.title | default: fallback_alt
+              assign card_url = block.settings.custom_link | default: block.settings.collection.url | default: fallback_url
               if block.settings.image != blank
                 assign card_img = block.settings.image | image_url: width: 800
               elsif block.settings.collection.featured_image != blank
                 assign card_img = block.settings.collection.featured_image | image_url: width: 800
               else
-                assign card_img = default_imgs[idx]
+                assign card_img = fallback_img
               endif
-              assign card_alt = block.settings.title | default: default_alts[idx]
             -%}
             <a
               href="{{ card_url }}"
-              class="sc-card"
-              data-index="{{ idx }}"
-              data-offset="{{ offset_val }}"
+              class="feu-card"
               aria-label="{{ card_title | escape }}"
-              {% if offset_val == 0 %}tabindex="0" aria-hidden="false"{% else %}tabindex="-1" aria-hidden="true"{% endif %}
               {{ block.shopify_attributes }}
             >
-              <div class="sc-card__media">
+              <div class="feu-card__media">
                 <img
                   src="{{ card_img }}"
                   alt="{{ card_alt | escape }}"
                   loading="lazy"
-                  class="sc-card__photo"
-                  width="340"
-                  height="430"
+                  class="feu-card__img"
+                  width="768"
+                  height="1024"
                 >
               </div>
-              <div class="sc-card__overlay" aria-hidden="true"></div>
-              <div class="sc-card__content">
-                <span class="sc-card__title">{{ card_title }}</span>
+              <div class="feu-card__footer">
+                <span class="feu-card__title">{{ card_title | escape }}</span>
+                <span class="feu-card__arrow" aria-hidden="true">&rarr;</span>
               </div>
             </a>
-          {%- endfor -%}
-        {%- else -%}
-          {%- comment %} Default 5 Collections {% endcomment -%}
-          {%- for i in (0..4) -%}
-            {%- liquid
-              case i
-                when 0
-                  assign offset_val = 0
-                  assign card_title = default_titles[0]
-                  assign card_url = url1
-                  assign card_img = default_imgs[0]
-                  assign card_alt = default_alts[0]
-                when 1
-                  assign offset_val = 1
-                  assign card_title = default_titles[1]
-                  assign card_url = url2
-                  assign card_img = default_imgs[1]
-                  assign card_alt = default_alts[1]
-                when 2
-                  assign offset_val = 2
-                  assign card_title = default_titles[2]
-                  assign card_url = url3
-                  assign card_img = default_imgs[2]
-                  assign card_alt = default_alts[2]
-                when 3
-                  assign offset_val = -2
-                  assign card_title = default_titles[3]
-                  assign card_url = url4
-                  assign card_img = default_imgs[3]
-                  assign card_alt = default_alts[3]
-                when 4
-                  assign offset_val = -1
-                  assign card_title = default_titles[4]
-                  assign card_url = url5
-                  assign card_img = default_imgs[4]
-                  assign card_alt = default_alts[4]
-              endcase
-            -%}
+          {% endfor %}
+        {% else %}
+          {% for i in (0..9) %}
             <a
-              href="{{ card_url }}"
-              class="sc-card"
-              data-index="{{ i }}"
-              data-offset="{{ offset_val }}"
-              aria-label="{{ card_title | escape }}"
-              {% if offset_val == 0 %}tabindex="0" aria-hidden="false"{% else %}tabindex="-1" aria-hidden="true"{% endif %}
+              href="{{ all_urls[i] }}"
+              class="feu-card"
+              aria-label="{{ all_titles[i] | escape }}"
             >
-              <div class="sc-card__media">
+              <div class="feu-card__media">
                 <img
-                  src="{{ card_img }}"
-                  alt="{{ card_alt | escape }}"
+                  src="{{ all_imgs[i] }}"
+                  alt="{{ all_alts[i] | escape }}"
                   loading="lazy"
-                  class="sc-card__photo"
-                  width="340"
-                  height="430"
+                  class="feu-card__img"
+                  width="768"
+                  height="1024"
                 >
               </div>
-              <div class="sc-card__overlay" aria-hidden="true"></div>
-              <div class="sc-card__content">
-                <span class="sc-card__title">{{ card_title }}</span>
+              <div class="feu-card__footer">
+                <span class="feu-card__title">{{ all_titles[i] | escape }}</span>
+                <span class="feu-card__arrow" aria-hidden="true">&rarr;</span>
               </div>
             </a>
-          {%- endfor -%}
-        {%- endif -%}
+          {% endfor %}
+        {% endif %}
       </div>
 
-      <!-- Right Navigation Control -->
       <button
         type="button"
-        class="sc-nav-btn sc-nav-next"
-        aria-label="Next Collection"
-        title="Next collection"
+        class="feu-nav-btn feu-nav-next"
+        aria-label="Next categories"
+        title="Next"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
+        <span aria-hidden="true">&#8250;</span>
       </button>
     </div>
   </div>
@@ -212,578 +204,347 @@
 
 <style>
   /* ==========================================================================
-     3D STACKED PERSPECTIVE CAROUSEL / COVERFLOW (.sc-*)
+     FOR EVERY YOU — SINGLE CONTINUOUS 10-CATEGORY FLAT CAROUSEL (.feu-*)
      ========================================================================== */
 
-  .sc-section {
-    background-color: var(--sc-bg, #FFFFFF);
-    padding: 80px 40px;
+  .feu-section {
+    background-color: var(--feu-bg, #F7F5EE);
+    padding: clamp(48px, 6vw, 76px) clamp(16px, 3.6vw, 42px);
     position: relative;
-    overflow: hidden;
     box-sizing: border-box;
   }
 
-  .sc-container {
-    max-width: 1400px;
+  .feu-container {
+    max-width: 1340px;
     margin: 0 auto;
     position: relative;
   }
 
-  .sc-header {
+  .feu-header {
     text-align: center;
-    margin-bottom: 48px;
+    margin-bottom: clamp(24px, 3vw, 34px);
   }
 
-  .sc-heading {
-    font-family: 'Playfair Display', 'Cormorant Garamond', 'Bodoni Moda', Georgia, serif;
-    font-size: 34px;
+  .feu-heading {
+    font-family: var(--font-serif, 'Cormorant Garamond', 'Playfair Display', Georgia, serif);
+    font-size: clamp(26px, 3.2vw, 36px);
     font-weight: 500;
-    letter-spacing: 2px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--sc-heading-color, #113B32);
-    margin: 0 0 14px;
+    color: var(--feu-heading-color, #113B32);
+    margin: 0 0 10px;
     line-height: 1.2;
   }
 
-  .sc-subheading {
-    font-family: var(--font-body--family, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+  .feu-subheading {
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', 'Inter', sans-serif);
     font-size: 14px;
     font-weight: 400;
     line-height: 1.6;
-    color: var(--sc-subheading-color, #666666);
-    max-width: 480px;
+    color: var(--feu-subheading-color, #5C615E);
+    max-width: 520px;
     margin: 0 auto;
   }
 
-  .sc-carousel-wrapper {
+  /* Horizontal Slider Shell */
+  .feu-slider-shell {
     position: relative;
-    width: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
-    min-height: 480px;
+    gap: 12px;
   }
 
-  .sc-stage {
-    position: relative;
-    width: 100%;
-    height: 460px;
-    perspective: 1200px;
-    perspective-origin: center center;
-    transform-style: preserve-3d;
+  .feu-track {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (4 * 16px)) / 5);
+    gap: 16px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 4px 0 10px;
+  }
+
+  .feu-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Flat, Crisp Category Card (zero tilt/rotation/coverflow) */
+  .feu-card {
     display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .sc-card {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 340px;
-    height: 430px;
-    margin-left: -170px;
-    margin-top: -215px;
-    border-radius: 2px;
-    overflow: hidden;
-    display: block;
+    flex-direction: column;
     text-decoration: none;
-    transform-origin: center center;
-    transform-style: preserve-3d;
-    will-change: transform, opacity, box-shadow;
-    transition: transform 0.55s cubic-bezier(0.25, 1, 0.5, 1),
-                opacity 0.55s cubic-bezier(0.25, 1, 0.5, 1),
-                box-shadow 0.55s cubic-bezier(0.25, 1, 0.5, 1);
-    user-select: none;
-    -webkit-user-drag: none;
-    background-color: #1a1a1a;
-  }
-
-  /* Card Visual Hierarchy & 3D Depth Positioning */
-
-  /* Center Active Card (index === activeIndex) */
-  .sc-card[data-offset="0"] {
-    transform: translateX(0px) scale(1) rotateY(0deg);
-    z-index: 30;
-    opacity: 1;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
-    cursor: pointer;
-    pointer-events: auto;
-  }
-
-  /* Immediate Adjacent Left Card (-1) */
-  .sc-card[data-offset="-1"] {
-    transform: translateX(-240px) scale(0.86) rotateY(14deg);
-    z-index: 20;
-    opacity: 0.92;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.10);
-    cursor: pointer;
-    pointer-events: auto;
-  }
-
-  /* Immediate Adjacent Right Card (+1) */
-  .sc-card[data-offset="1"] {
-    transform: translateX(240px) scale(0.86) rotateY(-14deg);
-    z-index: 20;
-    opacity: 0.92;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.10);
-    cursor: pointer;
-    pointer-events: auto;
-  }
-
-  /* Outer Edge Far Left Card (-2) */
-  .sc-card[data-offset="-2"] {
-    transform: translateX(-430px) scale(0.72) rotateY(22deg);
-    z-index: 10;
-    opacity: 0.45;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-    cursor: pointer;
-    pointer-events: auto;
-  }
-
-  /* Outer Edge Far Right Card (+2) */
-  .sc-card[data-offset="2"] {
-    transform: translateX(430px) scale(0.72) rotateY(-22deg);
-    z-index: 10;
-    opacity: 0.45;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-    cursor: pointer;
-    pointer-events: auto;
-  }
-
-  /* Hidden fallback for any extra cards */
-  .sc-card[data-offset="99"],
-  .sc-card:not([data-offset="0"]):not([data-offset="1"]):not([data-offset="-1"]):not([data-offset="2"]):not([data-offset="-2"]) {
-    transform: translateX(0px) scale(0.6) rotateY(0deg);
-    z-index: 1;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  /* Card Image */
-  .sc-card__media {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    background-color: #FCFBF7;
+    border: 1px solid #E4E0D6;
+    border-radius: 10px;
     overflow: hidden;
+    scroll-snap-align: start;
+    box-shadow: 0 2px 10px rgba(24, 26, 25, 0.04);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    min-width: 0;
   }
 
-  .sc-card__photo {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center top;
-    display: block;
-    transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  .feu-card:hover {
+    transform: translateY(-3px);
+    border-color: #C8C3B8;
+    box-shadow: 0 10px 24px rgba(17, 59, 50, 0.08);
   }
 
-  .sc-card[data-offset="0"]:hover .sc-card__photo {
-    transform: scale(1.04);
-  }
-
-  /* Dark Gradient Vignette */
-  .sc-card__overlay {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 2;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.55) 0%, transparent 45%);
-  }
-
-  /* Category Title Label */
-  .sc-card__content {
-    position: absolute;
-    bottom: 28px;
-    left: 0;
-    right: 0;
-    z-index: 3;
-    text-align: center;
-    pointer-events: none;
-    padding: 0 16px;
-  }
-
-  .sc-card__title {
-    display: inline-block;
-    font-family: var(--font-body--family, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: #FFFFFF;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.85);
-    padding-bottom: 4px;
-    transition: border-color 0.3s ease, letter-spacing 0.3s ease;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-  }
-
-  .sc-card[data-offset="0"]:hover .sc-card__title {
-    border-color: #FFFFFF;
-    letter-spacing: 2px;
-  }
-
-  /* Floating Circular Navigation Controls */
-  .sc-nav-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 44px;
-    height: 44px;
-    background: #FFFFFF;
-    border-radius: 50%;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #1A1A1A;
-    cursor: pointer;
-    z-index: 50;
-    padding: 0;
-    transition: transform 0.25s ease, box-shadow 0.25s ease, color 0.25s ease, background 0.25s ease;
-  }
-
-  .sc-nav-btn:hover {
-    transform: translateY(-50%) scale(1.08);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
-    color: var(--sc-heading-color, #113B32);
-  }
-
-  .sc-nav-btn:active {
-    transform: translateY(-50%) scale(0.96);
-  }
-
-  .sc-nav-btn:focus-visible {
-    outline: 2px solid var(--sc-heading-color, #113B32);
+  .feu-card:focus-visible {
+    outline: 2px solid #113B32;
     outline-offset: 2px;
   }
 
-  .sc-nav-prev {
-    left: 32px;
+  .feu-card__media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background-color: #EFECE4;
   }
 
-  .sc-nav-next {
-    right: 32px;
+  .feu-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* ==========================================================================
-     RESPONSIVE BREAKPOINTS
-     ========================================================================== */
-  @media (max-width: 1024px) {
-    .sc-card[data-offset="-2"] {
-      transform: translateX(-360px) scale(0.72) rotateY(20deg);
-    }
-    .sc-card[data-offset="2"] {
-      transform: translateX(360px) scale(0.72) rotateY(-20deg);
-    }
-    .sc-card[data-offset="-1"] {
-      transform: translateX(-200px) scale(0.86) rotateY(12deg);
-    }
-    .sc-card[data-offset="1"] {
-      transform: translateX(200px) scale(0.86) rotateY(-12deg);
-    }
-    .sc-nav-prev {
-      left: 16px;
-    }
-    .sc-nav-next {
-      right: 16px;
-    }
+  .feu-card:hover .feu-card__img {
+    transform: scale(1.03);
   }
 
-  @media (max-width: 768px) {
-    .sc-section {
-      padding: 44px 12px 36px;
-      overflow: hidden;
-    }
-
-    .sc-header {
-      margin-bottom: 24px;
-    }
-
-    .sc-heading {
-      font-size: 26px;
-      letter-spacing: 1.5px;
-      margin-bottom: 8px;
-    }
-
-    .sc-subheading {
-      font-size: 13.5px;
-      max-width: 380px;
-      padding: 0 10px;
-      line-height: 1.5;
-    }
-
-    .sc-carousel-wrapper {
-      min-height: 380px;
-      margin-top: 16px;
-      position: relative;
-      width: 100%;
-      overflow: visible;
-    }
-
-    .sc-stage {
-      height: 360px;
-      perspective: 1000px;
-      perspective-origin: center center;
-    }
-
-    .sc-card {
-      width: 265px;
-      height: 330px;
-      margin-left: -132.5px;
-      margin-top: -165px;
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    }
-
-    /* Active Center Card */
-    .sc-card[data-offset="0"] {
-      transform: translateX(0px) scale(1.05) rotateY(0deg);
-      z-index: 100;
-      opacity: 1;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
-    }
-
-    /* Immediate Adjacent Left Card (-1) */
-    .sc-card[data-offset="-1"] {
-      transform: translateX(-160px) scale(0.85) rotateY(24deg);
-      z-index: 90;
-      opacity: 0.8;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
-    }
-
-    /* Immediate Adjacent Right Card (+1) */
-    .sc-card[data-offset="1"] {
-      transform: translateX(160px) scale(0.85) rotateY(-24deg);
-      z-index: 90;
-      opacity: 0.8;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
-    }
-
-    /* Far Left Card (-2) */
-    .sc-card[data-offset="-2"] {
-      transform: translateX(-270px) scale(0.70) rotateY(38deg);
-      z-index: 80;
-      opacity: 0.4;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-    }
-
-    /* Far Right Card (+2) */
-    .sc-card[data-offset="2"] {
-      transform: translateX(270px) scale(0.70) rotateY(-38deg);
-      z-index: 80;
-      opacity: 0.4;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-    }
-
-    .sc-card__title {
-      font-size: 12.5px;
-      letter-spacing: 1.2px;
-    }
-
-    .sc-nav-btn {
-      width: 40px;
-      height: 40px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-    }
-
-    .sc-nav-prev {
-      left: 6px;
-    }
-
-    .sc-nav-next {
-      right: 6px;
-    }
+  .feu-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    background-color: #FCFBF7;
+    border-top: 1px solid #EFECE4;
+    flex: 1 0 auto;
   }
 
-  @media (max-width: 440px) {
-    .sc-card {
-      width: 245px;
-      height: 310px;
-      margin-left: -122.5px;
-      margin-top: -155px;
-      border-radius: 16px;
+  .feu-card__title {
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', 'Inter', sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.015em;
+    color: #181A19;
+    text-align: left;
+  }
+
+  .feu-card__arrow {
+    font-size: 14px;
+    line-height: 1;
+    color: #113B32;
+    opacity: 0.65;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .feu-card:hover .feu-card__arrow {
+    transform: translateX(3px);
+    opacity: 1;
+  }
+
+  /* Navigation Arrows (‹ and ›) */
+  .feu-nav-btn {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #FCFBF7;
+    border: 1px solid #E4E0D6;
+    box-shadow: 0 4px 12px rgba(24, 26, 25, 0.07);
+    color: #181A19;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    line-height: 1;
+    padding: 0 0 2px;
+    cursor: pointer;
+    z-index: 5;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .feu-nav-btn:hover:not(:disabled) {
+    background-color: #113B32;
+    border-color: #113B32;
+    color: #FCFBF7;
+  }
+
+  .feu-nav-btn:disabled,
+  .feu-nav-btn[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .feu-nav-btn:focus-visible {
+    outline: 2px solid #113B32;
+    outline-offset: 2px;
+  }
+
+  /* Tablet: 3 cards visible, smooth horizontal sliding across all 10 */
+  @media screen and (max-width: 1099px) {
+    .feu-track {
+      grid-auto-columns: calc((100% - (2 * 14px)) / 3);
+      gap: 14px;
     }
 
-    .sc-stage {
-      height: 335px;
-    }
-
-    .sc-card[data-offset="-1"] {
-      transform: translateX(-145px) scale(0.85) rotateY(24deg);
-    }
-
-    .sc-card[data-offset="1"] {
-      transform: translateX(145px) scale(0.85) rotateY(-24deg);
-    }
-
-    .sc-card[data-offset="-2"] {
-      transform: translateX(-240px) scale(0.70) rotateY(38deg);
-    }
-
-    .sc-card[data-offset="2"] {
-      transform: translateX(240px) scale(0.70) rotateY(-38deg);
-    }
-
-    .sc-nav-btn {
+    .feu-nav-btn {
       width: 36px;
       height: 36px;
+      font-size: 20px;
+    }
+  }
+
+  /* Mobile: Touch-friendly horizontal slider + accessible edge arrows */
+  @media screen and (max-width: 749px) {
+    .feu-section {
+      padding: 40px 14px 44px;
     }
 
-    .sc-nav-prev {
+    .feu-header {
+      margin-bottom: 20px;
+    }
+
+    .feu-slider-shell {
+      display: block;
+    }
+
+    .feu-track {
+      grid-auto-columns: calc((100% - 12px) / 2.15);
+      gap: 12px;
+      padding: 4px 2px 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .feu-nav-btn {
+      position: absolute;
+      top: 42%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      font-size: 19px;
+      background-color: rgba(252, 251, 247, 0.94);
+    }
+
+    .feu-nav-prev {
       left: 4px;
     }
 
-    .sc-nav-next {
+    .feu-nav-next {
       right: 4px;
+    }
+
+    .feu-card__footer {
+      padding: 10px 12px;
+    }
+
+    .feu-card__title {
+      font-size: 12.5px;
+    }
+  }
+
+  @media screen and (max-width: 479px) {
+    .feu-track {
+      grid-auto-columns: calc((100% - 10px) / 1.55);
+      gap: 10px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .feu-track {
+      scroll-behavior: auto;
+    }
+
+    .feu-card,
+    .feu-card__img,
+    .feu-card__arrow,
+    .feu-nav-btn {
+      transition: none;
+    }
+
+    .feu-card:hover {
+      transform: none;
+    }
+
+    .feu-card:hover .feu-card__img {
+      transform: none;
     }
   }
 </style>
 
 <script>
   (function() {
-    function initSamyakCoverflow(container) {
-      if (!container || container.getAttribute('data-sc-initialized') === 'true') return;
-      container.setAttribute('data-sc-initialized', 'true');
+    function initForEveryYouSection(sectionEl) {
+      if (!sectionEl || sectionEl.getAttribute('data-feu-init') === 'true') return;
+      sectionEl.setAttribute('data-feu-init', 'true');
 
-      var cards = Array.from(container.querySelectorAll('.sc-card'));
-      var prevBtn = container.querySelector('.sc-nav-prev');
-      var nextBtn = container.querySelector('.sc-nav-next');
-      var stage = container.querySelector('.sc-stage');
-      var total = cards.length;
-      if (total === 0) return;
+      var track = sectionEl.querySelector('.feu-track');
+      var prevBtn = sectionEl.querySelector('.feu-nav-prev');
+      var nextBtn = sectionEl.querySelector('.feu-nav-next');
+      if (!track || !prevBtn || !nextBtn) return;
 
-      var activeIndex = 0; // Hair Clips / Clutchers is center card (index 0) by default
-      var isSwiping = false;
+      function updateArrowStates() {
+        var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        var atStart = track.scrollLeft <= 2;
+        var atEnd = maxScroll <= 2 || track.scrollLeft >= maxScroll - 2;
 
-      function updateCards() {
-        cards.forEach(function(card, i) {
-          // Calculate modular offset in [-2, 2]
-          var diff = (i - activeIndex + total) % total;
-          var offset = diff > 2 ? diff - total : diff;
-          card.setAttribute('data-offset', offset);
+        prevBtn.disabled = atStart;
+        prevBtn.setAttribute('aria-disabled', atStart ? 'true' : 'false');
+        nextBtn.disabled = atEnd;
+        nextBtn.setAttribute('aria-disabled', atEnd ? 'true' : 'false');
+      }
 
-          if (offset === 0) {
-            card.setAttribute('aria-hidden', 'false');
-            card.setAttribute('tabindex', '0');
-          } else {
-            card.setAttribute('aria-hidden', 'true');
-            card.setAttribute('tabindex', '-1');
-          }
+      function scrollCarousel(direction) {
+        var firstCard = track.querySelector('.feu-card');
+        var cardWidth = firstCard ? firstCard.getBoundingClientRect().width : 240;
+        var cs = getComputedStyle(track);
+        var gap = parseFloat(cs.columnGap || cs.gap) || 16;
+        var cardsPerStep = window.innerWidth >= 750 ? 2 : 1;
+        var step = (cardWidth + gap) * cardsPerStep;
+        track.scrollBy({
+          left: direction * step,
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
         });
       }
 
-      function setActive(idx) {
-        activeIndex = ((idx % total) + total) % total;
-        updateCards();
-      }
-
-      function next() {
-        setActive(activeIndex + 1);
-      }
-
-      function prev() {
-        setActive(activeIndex - 1);
-      }
-
-      if (nextBtn) {
-        nextBtn.addEventListener('click', function(e) {
-          e.preventDefault();
-          next();
-        });
-      }
-
-      if (prevBtn) {
-        prevBtn.addEventListener('click', function(e) {
-          e.preventDefault();
-          prev();
-        });
-      }
-
-      // Card Click Behavior:
-      // Clicking ANY card navigates directly to that collection!
-      cards.forEach(function(card, idx) {
-        card.addEventListener('click', function(e) {
-          if (isSwiping) {
-            e.preventDefault();
-            return;
-          }
-          var url = card.getAttribute('href');
-          if (url && url !== '#' && url !== 'javascript:void(0)') {
-            window.location.href = url;
-          }
-        });
+      prevBtn.addEventListener('click', function() {
+        scrollCarousel(-1);
       });
 
-      // Keyboard navigation
-      container.addEventListener('keydown', function(e) {
-        if (e.key === 'ArrowLeft') {
-          prev();
-        } else if (e.key === 'ArrowRight') {
-          next();
-        }
+      nextBtn.addEventListener('click', function() {
+        scrollCarousel(1);
       });
 
-      // Touch Swipe Support
-      if (stage) {
-        var touchStartX = 0;
-        var touchStartY = 0;
-        var touchEndX = 0;
-        var touchEndY = 0;
-        var swipeDistance = 0;
+      var scrollTimer = null;
+      track.addEventListener('scroll', function() {
+        updateArrowStates();
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(updateArrowStates, 120);
+      }, { passive: true });
 
-        stage.addEventListener('touchstart', function(e) {
-          if (e.touches.length === 1) {
-            touchStartX = e.touches[0].clientX;
-            touchStartY = e.touches[0].clientY;
-            isSwiping = false;
-          }
-        }, { passive: true });
+      var resizeTimer = null;
+      window.addEventListener('resize', function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(updateArrowStates, 120);
+      });
 
-        stage.addEventListener('touchmove', function(e) {
-          if (e.touches.length === 1) {
-            var currentX = e.touches[0].clientX;
-            var currentY = e.touches[0].clientY;
-            var deltaX = currentX - touchStartX;
-            var deltaY = currentY - touchStartY;
-            if (Math.abs(deltaX) > 10 && Math.abs(deltaX) > Math.abs(deltaY)) {
-              isSwiping = true;
-            }
-          }
-        }, { passive: true });
-
-        stage.addEventListener('touchend', function(e) {
-          if (e.changedTouches.length === 1) {
-            touchEndX = e.changedTouches[0].clientX;
-            touchEndY = e.changedTouches[0].clientY;
-            var diffX = touchEndX - touchStartX;
-            var diffY = touchEndY - touchStartY;
-
-            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
-              if (diffX < 0) {
-                next();
-              } else {
-                prev();
-              }
-            }
-
-            // Reset isSwiping after short delay to allow clicks to register
-            setTimeout(function() {
-              isSwiping = false;
-            }, 60);
-          }
-        }, { passive: true });
-      }
-
-      // Initial card position setup
-      updateCards();
+      updateArrowStates();
     }
 
     function initAll() {
-      document.querySelectorAll('.sc-section').forEach(initSamyakCoverflow);
+      document.querySelectorAll('.feu-section').forEach(initForEveryYouSection);
     }
 
     if (document.readyState === 'loading') {
@@ -792,18 +553,10 @@
       initAll();
     }
 
-    // Support Shopify Theme Customizer section events
     document.addEventListener('shopify:section:load', function(e) {
       if (e.target) {
-        var sec = e.target.querySelector('.sc-section') || (e.target.classList.contains('sc-section') ? e.target : null);
-        if (sec) initSamyakCoverflow(sec);
-      }
-    });
-
-    document.addEventListener('shopify:section:select', function(e) {
-      if (e.target) {
-        var sec = e.target.querySelector('.sc-section') || (e.target.classList.contains('sc-section') ? e.target : null);
-        if (sec) initSamyakCoverflow(sec);
+        var sec = e.target.querySelector('.feu-section') || (e.target.classList.contains('feu-section') ? e.target : null);
+        if (sec) initForEveryYouSection(sec);
       }
     });
   })();

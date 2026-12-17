@@ -602,12 +602,30 @@
   }
 
   .header-section:has(> #header-component[sticky='always']),
-  .header-section:has(> #header-component[sticky='scroll-up'][data-sticky-state='active']) {
+  .header-section:has(> #header-component[sticky='scroll-up']) {
     position: sticky;
 
     /* Use -1 instead of 0 so intersection observer can track sticky state */
     top: -1px;
     z-index: var(--layer-menu-drawer);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .header-section:has(> #header-component[sticky='scroll-up'][data-header-hidden='true']):not(
+      :has(.menu-drawer-container[open])
+    ) {
+    transform: translateY(calc(-100% - 2px));
+    pointer-events: none;
+  }
+
+  .header-section:has(.menu-drawer-container[open]) {
+    transform: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .header-section:has(> #header-component[sticky='scroll-up']) {
+      transition: none;
+    }
   }
 
   .header[data-sticky-state] {
@@ -631,7 +649,7 @@
     view-transition-name: none;
   }
 
-  .header[data-sticky-state='idle'] {
+  .header[sticky='always'][data-sticky-state='idle'] {
     opacity: 0;
   }
 

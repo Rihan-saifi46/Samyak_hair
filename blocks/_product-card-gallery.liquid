@@ -4,23 +4,46 @@
 
 {% capture children %}
   {% unless product == blank %}
-    <!-- Top-Right Wishlist Button -->
-    <button
-      type="button"
-      class="samyak-wishlist-btn"
-      data-product-id="{{ product.id }}"
-      data-product-handle="{{ product.handle }}"
-      data-product-title="{{ product.title | escape }}"
-      data-product-price="₹{{ product.price | money_without_currency }}"
-      data-product-image="{{ product.featured_image | image_url: width: 400 }}"
-      data-product-url="{{ product.url }}"
-      aria-label="Save {{ product.title | escape }} to Wishlist"
-      title="Save to Wishlist"
-    >
-      <svg class="samyak-heart-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-      </svg>
-    </button>
+    <!-- Top-Right Action Icons: Add to Cart + Wishlist -->
+    <div class="samyak-card-actions">
+      <button
+        type="button"
+        class="samyak-card-atc-btn{% unless product.available %} is-sold-out{% endunless %}"
+        data-product-id="{{ product.id }}"
+        data-product-handle="{{ product.handle }}"
+        data-product-title="{{ product.title | escape }}"
+        data-product-image="{{ product.featured_image | image_url: width: 800 }}"
+        data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+        data-has-variants="{% if product.has_only_default_variant or product.variants.size <= 1 %}false{% else %}true{% endif %}"
+        data-available="{{ product.available }}"
+        {% unless product.available %}disabled aria-disabled="true" title="Sold Out"{% else %}title="{% if product.has_only_default_variant or product.variants.size <= 1 %}Add to Cart{% else %}Select Options{% endif %}"{% endunless %}
+        aria-label="{% if product.available == false %}{{ product.title | escape }} Sold Out{% elsif product.has_only_default_variant or product.variants.size <= 1 %}Add {{ product.title | escape }} to Cart{% else %}Select options for {{ product.title | escape }}{% endif %}"
+      >
+        <svg class="samyak-cart-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#181A19" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="samyak-wishlist-btn"
+        data-product-id="{{ product.id }}"
+        data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+        data-product-handle="{{ product.handle }}"
+        data-product-title="{{ product.title | escape }}"
+        data-product-price="₹{{ product.price | money_without_currency }}"
+        data-product-image="{{ product.featured_image | image_url: width: 400 }}"
+        data-product-url="{{ product.url }}"
+        aria-label="Save {{ product.title | escape }} to Wishlist"
+        title="Save to Wishlist"
+      >
+        <svg class="samyak-heart-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+      </button>
+    </div>
 
     <!-- Bottom-Left Floating QUICK SHOP Pill Button -->
     <button

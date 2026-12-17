@@ -10,11 +10,11 @@
   {{ block.shopify_attributes }}
 >
   <img
-    src="{{ 'samyak-logo-emerald.jpg' | asset_url }}"
+    src="{{ 'samyak-logo-brand.jpg' | asset_url }}"
     alt="SAMYAK HAIR ACCESSORIES"
     class="samyak-header-logo-img"
-    width="220"
-    height="54"
+    width="1024"
+    height="201"
     loading="eager"
     fetchpriority="high"
   >
@@ -31,17 +31,20 @@
   }
 
   .samyak-header-logo-img {
-    height: 54px;
+    height: 48px;
     width: auto;
-    max-height: 54px;
+    max-width: 248px;
+    max-height: 48px;
     object-fit: contain;
     display: block;
   }
 
   @media screen and (max-width: 749px) {
     .samyak-header-logo-img {
-      height: 42px;
-      max-height: 42px;
+      height: auto;
+      width: auto;
+      max-width: min(195px, 52vw);
+      max-height: 38px;
     }
   }
 </style>

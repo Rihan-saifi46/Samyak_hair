@@ -27,7 +27,7 @@ header {
 html,
 body,
 #MainContent,
-.shopify-section-group-header-group,
+.shopify-section-group-header-group:not(.header-section),
 #header-group,
 .page-wrapper,
 .page-wrapper--drawer-open {
