@@ -279,8 +279,19 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
               </svg>
-              <span>BUY NOW</span>
+              <span id="samyak-pdp-buynow-label">BUY NOW</span>
             </button>
+          </div>
+
+          <div
+            class="samyak-pdp-moq-warning"
+            id="samyak-pdp-moq-warning"
+            role="alert"
+            aria-live="polite"
+            hidden
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C53030" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:1px;" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <span id="samyak-pdp-moq-warning-text"></span>
           </div>
         </form>
 
@@ -822,6 +833,26 @@
     box-shadow: none;
   }
 
+  .samyak-pdp-moq-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 12px;
+    margin: 0 0 16px 0;
+    background: #FFF5F5;
+    border: 1px solid #FED7D7;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #C53030;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  .samyak-pdp-moq-warning[hidden] {
+    display: none;
+  }
+
   /* Trust Badges Footer Row */
   .samyak-pdp-trust-badges {
     display: flex;
@@ -1137,6 +1168,8 @@
       if (!swatches.length) return;
 
       swatches.forEach(function(swatch) {
+        if (swatch.dataset.samyakBound === '1') return;
+        swatch.dataset.samyakBound = '1';
         swatch.addEventListener('click', function() {
           if (this.classList.contains('is-sold-out') && !this.getAttribute('data-available')) {
             // Still allow clicking to view sold out state
@@ -1224,10 +1257,12 @@
       var num = document.getElementById('samyak-qty-number');
       var input = document.getElementById('samyak-pdp-qty-field');
       if (!dec || !inc || !num || !input) return;
-
-      var qty = 1;
+      if (dec.dataset.samyakBound === '1' && inc.dataset.samyakBound === '1') return;
+      dec.dataset.samyakBound = '1';
+      inc.dataset.samyakBound = '1';
 
       dec.addEventListener('click', function() {
+        var qty = parseInt(input.value, 10) || 1;
         if (qty > 1) {
           qty--;
           num.textContent = qty;
@@ -1236,6 +1271,7 @@
       });
 
       inc.addEventListener('click', function() {
+        var qty = parseInt(input.value, 10) || 1;
         qty++;
         num.textContent = qty;
         input.value = qty;
@@ -1245,7 +1281,8 @@
     // 5b. Add to Cart (AJAX)
     function initAddToCart() {
       var form = document.getElementById('samyak-pdp-form');
-      if (!form) return;
+      if (!form || form.dataset.samyakBound === '1') return;
+      form.dataset.samyakBound = '1';
 
       form.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -1343,101 +1380,157 @@
       });
     }
 
-    // 6. Buy It Now (Wholesale MOQ Enforcement & Direct Checkout)
+    // 6. Buy It Now (Wholesale MOQ Enforcement & Validated Cart Checkout)
     function initBuyNow() {
       var buynowBtn = document.getElementById('samyak-pdp-btn-buynow');
+      var buynowLabel = document.getElementById('samyak-pdp-buynow-label');
       var hiddenId = document.getElementById('samyak-pdp-variant-id');
       var input = document.getElementById('samyak-pdp-qty-field');
-      if (!buynowBtn) return;
+      var moqWarning = document.getElementById('samyak-pdp-moq-warning');
+      var moqWarningText = document.getElementById('samyak-pdp-moq-warning-text');
+      if (!buynowBtn || buynowBtn.dataset.samyakBound === '1') return;
+      buynowBtn.dataset.samyakBound = '1';
+
+      var moqThresholdPaise = 200000;
+      var moqEnabled = {% if settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
+
+      function setLabel(text) {
+        if (buynowLabel) {
+          buynowLabel.textContent = text;
+        } else {
+          buynowBtn.textContent = text;
+        }
+      }
+
+      function formatInrPaise(paise) {
+        var rupees = Math.max(0, paise) / 100;
+        return '₹' + rupees.toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function showPdpMoqWarning(remainingPaise) {
+        if (!moqWarning || !moqWarningText) return;
+        moqWarningText.innerHTML = 'Minimum order value is <strong>₹2,000</strong>. Please add products worth <strong>' + formatInrPaise(remainingPaise) + '</strong> more to proceed.';
+        moqWarning.hidden = false;
+      }
+
+      function hidePdpMoqWarning() {
+        if (moqWarning) moqWarning.hidden = true;
+      }
+
+      function updateCartBadges(cartData) {
+        var itemCount = cartData && typeof cartData.item_count === 'number' ? cartData.item_count : 0;
+        var badges = document.querySelectorAll('#samyak-header-cart-count, #samyak-mbn-cart-count, .samyak-hdr-cart-btn .samyak-hdr-cart-badge');
+        badges.forEach(function(b) {
+          b.textContent = itemCount;
+          b.style.display = itemCount > 0 ? 'flex' : 'none';
+        });
+      }
+
+      function refreshAndOpenCartDrawer() {
+        return fetch('/cart?section_id=cart-drawer-section')
+          .then(function(r) { return r.text(); })
+          .then(function(html) {
+            var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
+            if (container) {
+              var parser = new DOMParser();
+              var doc = parser.parseFromString(html, 'text/html');
+              var newInner = doc.querySelector('.cart-drawer__inner');
+              var currentInner = container.querySelector('.cart-drawer__inner');
+              if (newInner && currentInner) {
+                currentInner.innerHTML = newInner.innerHTML;
+                currentInner.className = newInner.className;
+              }
+            }
+            var nativeDrawer = document.getElementById('cart-drawer');
+            if (nativeDrawer) {
+              if (typeof nativeDrawer.open === 'function') {
+                nativeDrawer.open();
+              } else {
+                nativeDrawer.setAttribute('open', '');
+              }
+            }
+          })
+          .catch(function(err) {
+            console.warn('[PDP Buy Now] Cart section refresh error:', err);
+            var nativeDrawer = document.getElementById('cart-drawer');
+            if (nativeDrawer && typeof nativeDrawer.open === 'function') nativeDrawer.open();
+          });
+      }
 
       buynowBtn.addEventListener('click', function(e) {
         e.preventDefault();
+        if (buynowBtn.disabled || buynowBtn.dataset.samyakBuying === '1') return;
+
         var id = hiddenId ? hiddenId.value : '';
         var qty = input ? parseInt(input.value, 10) || 1 : 1;
-        if (!id) return;
+        if (!id || qty < 1) return;
 
-        // Determine variant raw price (Shopify money cents, e.g. 29900 = ₹299.00)
-        var swatch = document.querySelector('.samyak-pdp-swatch.is-selected');
-        var rawPrice = swatch ? parseInt(swatch.getAttribute('data-raw-price') || '0', 10) : 0;
-        if (!rawPrice) {
-          rawPrice = {{ current_variant.price | default: 0 }};
-        }
-        var lineTotal = rawPrice * qty;
+        buynowBtn.dataset.samyakBuying = '1';
+        buynowBtn.disabled = true;
+        var origText = buynowLabel ? buynowLabel.textContent : 'BUY NOW';
+        setLabel('ADDING TO BAG...');
+        hidePdpMoqWarning();
 
-        // Wholesale threshold is ₹2,000 = 200,000 cents (when MOQ is enabled)
-        var moqEnabled = {% if settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
-        if (!moqEnabled || lineTotal >= 200000) {
-          // Direct checkout allowed because MOQ is disabled or single item meets/exceeds ₹2,000
-          window.location.href = '/cart/' + id + ':' + qty + '?checkout';
-        } else {
-          // Sub-MOQ: intercepted! Add to cart and open cart drawer to guide customer to reach ₹2,000 MOQ
-          buynowBtn.disabled = true;
-          var origText = buynowBtn.textContent;
-          buynowBtn.textContent = 'ADDING TO BAG...';
+        var formData = new FormData();
+        formData.append('id', id);
+        formData.append('quantity', qty);
 
-          var formData = new FormData();
-          formData.append('id', id);
-          formData.append('quantity', qty);
-
-          fetch('/cart/add.js', {
-            method: 'POST',
-            body: formData,
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest'
+        fetch('/cart/add.js', {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        })
+        .then(function(res) {
+          return res.json().then(function(data) {
+            if (!res.ok) {
+              throw new Error((data && (data.description || data.message)) || 'Unable to add item to cart');
             }
-          })
-          .then(function(res) {
-            return res.json().then(function(data) {
-              if (!res.ok) {
-                throw new Error((data && (data.description || data.message)) || 'Unable to add item to cart');
-              }
-              return data;
-            });
-          })
-          .then(function(data) {
-            buynowBtn.textContent = origText;
-            buynowBtn.disabled = false;
-            document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true }));
-
-            // Refresh drawer and open without full cart redirect
-            fetch('/cart?section_id=cart-drawer-section')
-              .then(function(r) { return r.text(); })
-              .then(function(html) {
-                var container = document.getElementById('shopify-section-cart-drawer-section') || document.getElementById('shopify-section-cart-drawer') || document.getElementById('cart-drawer');
-                if (container) {
-                  var parser = new DOMParser();
-                  var doc = parser.parseFromString(html, 'text/html');
-                  var newInner = doc.querySelector('.cart-drawer__inner');
-                  var currentInner = container.querySelector('.cart-drawer__inner');
-                  if (newInner && currentInner) {
-                    currentInner.innerHTML = newInner.innerHTML;
-                    currentInner.className = newInner.className;
-                  }
-                }
-                var nativeDrawer = document.getElementById('cart-drawer');
-                if (nativeDrawer) {
-                  if (typeof nativeDrawer.open === 'function') {
-                    nativeDrawer.open();
-                  } else {
-                    nativeDrawer.setAttribute('open', '');
-                  }
-                }
-              })
-              .catch(function(err) {
-                console.warn('[PDP Buy Now] Cart section refresh error:', err);
-                var nativeDrawer = document.getElementById('cart-drawer');
-                if (nativeDrawer && typeof nativeDrawer.open === 'function') nativeDrawer.open();
-              });
-          })
-          .catch(function(err) {
-            console.error('Buy Now ATC error:', err);
-            buynowBtn.textContent = (err && err.message) ? err.message : 'UNAVAILABLE';
-            buynowBtn.disabled = false;
-            setTimeout(function() {
-              buynowBtn.textContent = origText;
-            }, 2500);
+            return data;
           });
-        }
+        })
+        .then(function() {
+          document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true }));
+          document.dispatchEvent(new CustomEvent('shopify:cart:refresh', { bubbles: true }));
+          return fetch('/cart.js', {
+            headers: { 'Accept': 'application/json' }
+          }).then(function(r) {
+            if (!r.ok) throw new Error('Unable to verify cart subtotal');
+            return r.json();
+          });
+        })
+        .then(function(cartData) {
+          updateCartBadges(cartData);
+          var cartSubtotal = Number(cartData && cartData.total_price);
+
+          // Fail closed when MOQ is active: only proceed when server-verified cart subtotal >= ₹2,000
+          if (!moqEnabled || (Number.isFinite(cartSubtotal) && cartSubtotal >= moqThresholdPaise)) {
+            hidePdpMoqWarning();
+            setLabel('REDIRECTING...');
+            window.location.href = '/checkout';
+            return;
+          }
+
+          var remaining = moqThresholdPaise - (Number.isFinite(cartSubtotal) ? cartSubtotal : 0);
+          showPdpMoqWarning(remaining);
+          setLabel(origText);
+          buynowBtn.disabled = false;
+          delete buynowBtn.dataset.samyakBuying;
+          return refreshAndOpenCartDrawer();
+        })
+        .catch(function(err) {
+          console.error('Buy Now error:', err);
+          setLabel((err && err.message) ? err.message : 'UNAVAILABLE');
+          buynowBtn.disabled = false;
+          delete buynowBtn.dataset.samyakBuying;
+          setTimeout(function() {
+            setLabel(origText);
+          }, 2500);
+        });
       });
     }
 

@@ -16,10 +16,15 @@
   if request.visual_preview_mode and product == blank
     assign product = collections.all.products.first
   endif
+
+  assign moq_enabled = true
+  if settings.enable_wholesale_moq == false
+    assign moq_enabled = false
+  endif
 %}
 
 {% capture accelerated_checkout_button %}
-  {% if product != blank and form_obj != blank %}
+  {% if product != blank and form_obj != blank and moq_enabled == false %}
     {{ form_obj | payment_button }}
   {% endif %}
 {% endcapture %}
