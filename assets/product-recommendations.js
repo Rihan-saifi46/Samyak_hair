@@ -97,7 +97,11 @@ class ProductRecommendations extends Component {
 
         if (result.data?.trim().length) {
           this.dataset.recommendationsPerformed = 'true';
-          morphSection(sectionId, result.data, { mode: 'hydration', injectStylesheet: true });
+          morphSection(sectionId, result.data, { mode: 'hydration', injectStylesheet: true })
+            .then(() => {
+              document.dispatchEvent(new CustomEvent('recommendations:loaded', { bubbles: true, detail: { sectionId } }));
+            })
+            .catch(() => {});
         } else {
           this.#handleError(new Error('No recommendations available'));
         }

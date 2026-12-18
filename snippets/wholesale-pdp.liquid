@@ -52,6 +52,14 @@
     assign back_url = product.collections.first.url
     assign back_title = product.collections.first.title
   endif
+
+  # Dynamic selling unit from Shopify product metafield (custom.selling_unit)
+  assign raw_selling_unit = product.metafields.custom.selling_unit.value | default: '' | strip | downcase
+  assign clean_selling_unit = raw_selling_unit | remove_first: '/' | strip
+  assign product_selling_unit_display = ''
+  if clean_selling_unit != blank
+    assign product_selling_unit_display = '/' | append: clean_selling_unit
+  endif
 %}
 
 <div class="samyak-pdp-wrapper" data-section-id="{{ section_id }}">
@@ -174,12 +182,13 @@
           <h1 class="samyak-pdp-title">{{ product.title }}</h1>
 
           <!-- 2. Product Price -->
-          <div class="samyak-pdp-price-row" id="samyak-pdp-price-row">
+          <div class="samyak-pdp-price-row" id="samyak-pdp-price-row" data-selling-unit="{{ product_selling_unit_display | escape }}">
             <span class="samyak-pdp-current-price" id="samyak-pdp-price-display">
               {{ current_variant.price | money }}
             </span>
-            <span class="samyak-pdp-price-sep">|</span>
-            <span class="samyak-pdp-price-unit">Per Pc</span>
+            {%- if product_selling_unit_display != blank -%}
+              <span class="samyak-pdp-price-unit" id="samyak-pdp-price-unit">{{ product_selling_unit_display }}</span>
+            {%- endif -%}
             {% if current_variant.compare_at_price > current_variant.price %}
               <span class="samyak-pdp-compare-price" id="samyak-pdp-compare-price">
                 {{ current_variant.compare_at_price | money }}
@@ -210,6 +219,7 @@
                     data-variant-id="{{ variant.id }}"
                     data-price="{{ variant.price | money }}"
                     data-raw-price="{{ variant.price }}"
+                    data-selling-unit="{{ product_selling_unit_display | escape }}"
                     data-compare-price="{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money }}{% endif %}"
                     data-available="{{ variant.available }}"
                     data-media-id="{{ variant.featured_media.id | default: '' }}"
@@ -462,8 +472,8 @@
   .samyak-pdp-main-img-box {
     position: relative;
     width: 100%;
-    height: clamp(460px, 50vw, 560px);
-    min-height: 440px;
+    height: clamp(480px, 70vh, 760px);
+    min-height: 460px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -641,8 +651,9 @@
 
   .samyak-pdp-price-row {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
     margin: 0 0 16px 0;
     position: relative;
     z-index: 1;
@@ -654,16 +665,11 @@
     color: #113B32;
   }
 
-  .samyak-pdp-price-sep {
-    color: #D1D5DB;
-    font-size: 16px;
-    margin: 0 2px;
-  }
-
   .samyak-pdp-price-unit {
-    font-size: 13.5px;
-    font-weight: 400;
+    font-size: 14px;
+    font-weight: 500;
     color: #6B7280;
+    white-space: nowrap;
   }
 
   .samyak-pdp-compare-price {
@@ -1051,6 +1057,13 @@
     justify-content: center;
   }
 
+  @media screen and (max-width: 1100px) {
+    .samyak-pdp-main-img-box {
+      height: clamp(440px, 60vh, 580px);
+      min-height: 420px;
+    }
+  }
+
   /* ==========================================================================
      MOBILE RESPONSIVE (< 900px)
      ========================================================================== */
@@ -1066,8 +1079,8 @@
     }
 
     .samyak-pdp-main-img-box {
-      height: clamp(380px, 102vw, 490px);
-      min-height: 380px;
+      height: clamp(380px, 95vw, 480px);
+      min-height: 360px;
     }
 
     .samyak-pdp-gallery-sticky {
@@ -1205,6 +1218,7 @@
 
           var variantId = this.getAttribute('data-variant-id');
           var price = this.getAttribute('data-price');
+          var rawUnit = this.hasAttribute('data-selling-unit') ? this.getAttribute('data-selling-unit') : (document.getElementById('samyak-pdp-price-row')?.getAttribute('data-selling-unit') || '');
           var compPrice = this.getAttribute('data-compare-price');
           var available = this.getAttribute('data-available') === 'true';
           var imgUrl = this.getAttribute('data-img-url');
@@ -1213,6 +1227,26 @@
 
           if (priceDisplay && price) {
             priceDisplay.textContent = price;
+          }
+
+          var priceRow = document.getElementById('samyak-pdp-price-row');
+          var unitEl = document.getElementById('samyak-pdp-price-unit');
+          var cleanUnit = String(rawUnit || '').trim();
+          if (cleanUnit) {
+            if (!unitEl && priceRow) {
+              unitEl = document.createElement('span');
+              unitEl.id = 'samyak-pdp-price-unit';
+              unitEl.className = 'samyak-pdp-price-unit';
+              var compNode = document.getElementById('samyak-pdp-compare-price');
+              if (compNode && compNode.parentNode === priceRow) {
+                priceRow.insertBefore(unitEl, compNode);
+              } else {
+                priceRow.appendChild(unitEl);
+              }
+            }
+            if (unitEl) unitEl.textContent = cleanUnit;
+          } else if (unitEl) {
+            unitEl.remove();
           }
 
           if (comparePrice) {

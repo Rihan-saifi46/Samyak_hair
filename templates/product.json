@@ -335,9 +335,9 @@
           "name": "t:names.header",
           "settings": {
             "text": "<h2>People Also Bought</h2>",
-            "width": "fit-content",
-            "max_width": "normal",
-            "alignment": "left",
+            "width": "100%",
+            "max_width": "none",
+            "alignment": "center",
             "type_preset": "h4",
             "font": "var(--font-body--family)",
             "font_size": "1rem",
