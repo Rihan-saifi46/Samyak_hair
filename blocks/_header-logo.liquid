@@ -1,20 +1,20 @@
 {% doc %}
   Header Logo Component for Samyak Hair Accessories
-  Renders the stylized emerald-green & gold "SAMYAK — HAIR ACCESSORIES" logo (height: 54px).
+  Renders the "SAMYAK — HAIR ACCESSORIES WHOLESALE" logo preserving its 3:2 aspect ratio.
 {% enddoc %}
 
 <a
   href="{{ routes.root_url }}"
   class="samyak-header-logo-link header-logo"
-  aria-label="SAMYAK HAIR ACCESSORIES"
+  aria-label="SAMYAK HAIR ACCESSORIES WHOLESALE"
   {{ block.shopify_attributes }}
 >
   <img
-    src="{{ 'samyak-logo-brand.jpg' | asset_url }}"
-    alt="SAMYAK HAIR ACCESSORIES"
+    src="{{ 'samyak-logo-wholesale.png' | asset_url }}"
+    alt="SAMYAK HAIR ACCESSORIES WHOLESALE"
     class="samyak-header-logo-img"
-    width="1024"
-    height="201"
+    width="1536"
+    height="1024"
     loading="eager"
     fetchpriority="high"
   >
@@ -31,20 +31,20 @@
   }
 
   .samyak-header-logo-img {
-    height: 48px;
+    height: 68px;
     width: auto;
-    max-width: 248px;
-    max-height: 48px;
+    max-width: 160px;
+    max-height: 68px;
     object-fit: contain;
     display: block;
   }
 
   @media screen and (max-width: 749px) {
     .samyak-header-logo-img {
-      height: auto;
+      height: 50px;
       width: auto;
-      max-width: min(195px, 52vw);
-      max-height: 38px;
+      max-width: min(145px, 44vw);
+      max-height: 50px;
     }
   }
 </style>

@@ -83,26 +83,6 @@
     <!-- LEFT COLUMN: Product Image Card -->
     <div class="samyak-pdp-gallery-col">
       <div class="samyak-pdp-main-img-box" id="samyak-main-img-box">
-        <!-- Floating circular Wishlist button in top-right corner -->
-        <button
-          type="button"
-          class="samyak-pdp-img-wishlist-btn samyak-wishlist-btn"
-          id="samyak-pdp-wishlist-btn"
-          data-product-id="{{ product.id }}"
-          data-variant-id="{{ current_variant.id }}"
-          data-product-handle="{{ product.handle | escape }}"
-          data-product-title="{{ product.title | escape }}"
-          data-product-price="{{ current_variant.price | money | escape }}"
-          data-product-image="{% if featured_image %}{{ featured_image | image_url: width: 600 }}{% endif %}"
-          data-product-url="{{ product.url | escape }}"
-          aria-label="Save to Wishlist"
-          title="Save to Wishlist"
-        >
-          <svg class="samyak-pdp-heart-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#113B32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-          </svg>
-        </button>
-
         {% if featured_image %}
           <img
             id="samyak-pdp-main-img"
@@ -202,83 +182,102 @@
           <input type="hidden" name="id" id="samyak-pdp-variant-id" value="{{ current_variant.id }}">
           <input type="hidden" name="quantity" id="samyak-pdp-qty-field" value="1">
 
-          <!-- Available Options or Variants (if variants exist) -->
-          {% if product.variants.size > 1 %}
-            <div class="samyak-pdp-variants-section">
-              <label class="samyak-pdp-section-label">AVAILABLE OPTIONS / VARIANTS</label>
-              <div class="samyak-pdp-swatches-row" role="radiogroup" aria-label="Select Variant">
-                {% for variant in product.variants %}
-                  {% assign is_selected = false %}
-                  {% if variant.id == current_variant.id %}
-                    {% assign is_selected = true %}
-                  {% endif %}
-                  <button
-                    type="button"
-                    role="radio"
-                    class="samyak-pdp-swatch{% if is_selected %} is-selected{% endif %}{% unless variant.available %} is-sold-out{% endunless %}"
-                    data-variant-id="{{ variant.id }}"
-                    data-price="{{ variant.price | money }}"
-                    data-raw-price="{{ variant.price }}"
-                    data-selling-unit="{{ product_selling_unit_display | escape }}"
-                    data-compare-price="{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money }}{% endif %}"
-                    data-available="{{ variant.available }}"
-                    data-media-id="{{ variant.featured_media.id | default: '' }}"
-                    data-img-url="{{ variant.featured_image | image_url: width: 1200 | default: '' }}"
-                    aria-checked="{% if is_selected %}true{% else %}false{% endif %}"
-                  >
-                    {{ variant.title }}
-                  </button>
-                {% endfor %}
+          <div class="samyak-pdp-controls-group">
+            <!-- Available Options or Variants (if variants exist) -->
+            {% if product.variants.size > 1 %}
+              <div class="samyak-pdp-variants-section">
+                <label class="samyak-pdp-section-label">AVAILABLE OPTIONS / VARIANTS</label>
+                <div class="samyak-pdp-swatches-row" role="radiogroup" aria-label="Select Variant">
+                  {% for variant in product.variants %}
+                    {% assign is_selected = false %}
+                    {% if variant.id == current_variant.id %}
+                      {% assign is_selected = true %}
+                    {% endif %}
+                    <button
+                      type="button"
+                      role="radio"
+                      class="samyak-pdp-swatch{% if is_selected %} is-selected{% endif %}{% unless variant.available %} is-sold-out{% endunless %}"
+                      data-variant-id="{{ variant.id }}"
+                      data-price="{{ variant.price | money }}"
+                      data-raw-price="{{ variant.price }}"
+                      data-selling-unit="{{ product_selling_unit_display | escape }}"
+                      data-compare-price="{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money }}{% endif %}"
+                      data-available="{{ variant.available }}"
+                      data-media-id="{{ variant.featured_media.id | default: '' }}"
+                      data-img-url="{{ variant.featured_image | image_url: width: 1200 | default: '' }}"
+                      aria-checked="{% if is_selected %}true{% else %}false{% endif %}"
+                    >
+                      {{ variant.title }}
+                    </button>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- 4. Quantity Stepper Row -->
+            <div class="samyak-pdp-qty-row">
+              <span class="samyak-pdp-qty-label">QUANTITY</span>
+              <div class="samyak-pdp-qty-pill" aria-label="Product Quantity Stepper">
+                <button type="button" class="samyak-qty-btn" id="samyak-qty-dec" aria-label="Decrease quantity">−</button>
+                <span class="samyak-qty-number" id="samyak-qty-number">1</span>
+                <button type="button" class="samyak-qty-btn" id="samyak-qty-inc" aria-label="Increase quantity">+</button>
               </div>
             </div>
-          {% endif %}
 
-          <!-- 4. Quantity Stepper Row -->
-          <div class="samyak-pdp-qty-row">
-            <span class="samyak-pdp-qty-label">QUANTITY</span>
-            <div class="samyak-pdp-qty-pill" aria-label="Product Quantity Stepper">
-              <button type="button" class="samyak-qty-btn" id="samyak-qty-dec" aria-label="Decrease quantity">−</button>
-              <span class="samyak-qty-number" id="samyak-qty-number">1</span>
-              <button type="button" class="samyak-qty-btn" id="samyak-qty-inc" aria-label="Increase quantity">+</button>
-            </div>
-          </div>
-
-          <!-- 5. Stock & Dispatch Status Row -->
-          <div class="samyak-pdp-stock-dispatch-row" id="samyak-pdp-stock-status">
-            <div class="samyak-pdp-stock-item">
-              <span class="samyak-stock-dot {% if current_variant.available %}is-in-stock{% else %}is-out-of-stock{% endif %}"></span>
-              <span class="samyak-stock-text" id="samyak-stock-text">
-                {% if current_variant.available %}In Stock{% else %}Out of Stock{% endif %}
+            <!-- 5. Stock Status Badge -->
+            <div class="samyak-pdp-stock-row" id="samyak-pdp-stock-status">
+              <span
+                class="samyak-pdp-stock-badge {% if current_variant.available %}is-in-stock{% else %}is-out-of-stock{% endif %}"
+                id="samyak-pdp-stock-badge"
+              >
+                <span class="samyak-stock-dot {% if current_variant.available %}is-in-stock{% else %}is-out-of-stock{% endif %}" aria-hidden="true"></span>
+                <span class="samyak-stock-text" id="samyak-stock-text">
+                  {%- if current_variant.available -%}In Stock{%- else -%}Out of Stock{%- endif -%}
+                </span>
               </span>
             </div>
-            <div class="samyak-pdp-dispatch-item">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="1" y="3" width="15" height="13"></rect>
-                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-                <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                <circle cx="18.5" cy="18.5" r="2.5"></circle>
-              </svg>
-              <span>Ready to dispatch (2-3 days)</span>
-            </div>
           </div>
 
-          <!-- 6. Action Buttons: ADD TO CART + BUY NOW Side-by-Side -->
+          <!-- 6. Action Buttons: Row 1 (ADD TO CART + WISHLIST) + Row 2 (Full-Width BUY NOW) -->
           <div class="samyak-pdp-actions">
-            <button
-              type="submit"
-              class="samyak-pdp-btn-atc"
-              id="samyak-pdp-btn-atc"
-              {% unless current_variant.available %}disabled{% endunless %}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <path d="M16 10a4 4 0 0 1-8 0"></path>
-              </svg>
-              <span id="samyak-pdp-atc-label">
-                {% if current_variant.available %}ADD TO CART{% else %}SOLD OUT{% endif %}
-              </span>
-            </button>
+            <div class="samyak-pdp-actions-row">
+              <button
+                type="submit"
+                class="samyak-pdp-btn-atc"
+                id="samyak-pdp-btn-atc"
+                {% unless current_variant.available %}disabled{% endunless %}
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+                <span id="samyak-pdp-atc-label">
+                  {% if current_variant.available %}ADD TO CART{% else %}SOLD OUT{% endif %}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                class="samyak-pdp-btn-wishlist samyak-wishlist-btn"
+                id="samyak-pdp-wishlist-btn"
+                data-product-id="{{ product.id }}"
+                data-variant-id="{{ current_variant.id }}"
+                data-product-handle="{{ product.handle | escape }}"
+                data-product-title="{{ product.title | escape }}"
+                data-product-price="{{ current_variant.price | money | escape }}"
+                data-product-image="{% if featured_image %}{{ featured_image | image_url: width: 600 }}{% endif %}"
+                data-product-url="{{ product.url | escape }}"
+                aria-label="Save to Wishlist"
+                aria-pressed="false"
+                title="Save to Wishlist"
+              >
+                <svg class="samyak-pdp-heart-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+                <span id="samyak-pdp-wishlist-text">Wishlist</span>
+              </button>
+            </div>
 
             <button
               type="button"
@@ -286,7 +285,7 @@
               id="samyak-pdp-btn-buynow"
               {% unless current_variant.available %}disabled{% endunless %}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
               </svg>
               <span id="samyak-pdp-buynow-label">BUY NOW</span>
@@ -447,16 +446,16 @@
     font-weight: 500;
   }
 
-  /* 2. Two-Column Grid with Clean Top Alignment */
+  /* 2. Two-Column Grid with Synchronized Height on Desktop */
   .samyak-pdp-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-    gap: clamp(16px, 2.5vw, 32px);
-    max-width: 960px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: clamp(20px, 2.8vw, 36px);
+    max-width: 1040px;
     margin: 0 auto;
-    padding: 0 16px;
+    padding: 0 20px;
     box-sizing: border-box;
-    align-items: start;
+    align-items: stretch;
   }
 
   /* LEFT COLUMN: Product Gallery with Uncropped Aspect-Preserving Display */
@@ -466,7 +465,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    height: auto;
+    height: 100%;
   }
 
   .samyak-pdp-main-img-box {
@@ -502,42 +501,6 @@
     width: 60%;
     height: 60%;
     opacity: 0.4;
-  }
-
-  /* Floating Wishlist Button on Top-Right of Main Image */
-  .samyak-pdp-img-wishlist-btn {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    z-index: 5;
-    padding: 0;
-    transition: transform 0.2s ease, background-color 0.2s ease;
-  }
-
-  .samyak-pdp-img-wishlist-btn::after {
-    content: '';
-    position: absolute;
-    inset: -3px;
-  }
-
-  .samyak-pdp-img-wishlist-btn:hover {
-    background: #FAF7F2;
-    transform: scale(1.08);
-  }
-
-  .samyak-pdp-img-wishlist-btn.is-active svg {
-    fill: #E53E3E !important;
-    stroke: #E53E3E !important;
   }
 
   /* Floating Zoom Button on Bottom-Right of Main Image */
@@ -605,11 +568,12 @@
     box-shadow: 0 2px 6px rgba(17, 59, 50, 0.15);
   }
 
-  /* RIGHT COLUMN: Product Information Card Defining Natural Height */
+  /* RIGHT COLUMN: Product Information Card Matching Desktop Gallery Height */
   .samyak-pdp-info-col {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    height: 100%;
   }
 
   .samyak-pdp-info-card {
@@ -617,13 +581,28 @@
     border: 1px solid #ECE6DF;
     border-radius: 20px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-    padding: 24px 28px;
+    padding: clamp(32px, 3.6vw, 44px) clamp(28px, 3vw, 38px);
     position: relative;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    justify-content: space-between;
+    height: 100%;
     box-sizing: border-box;
+  }
+
+  .samyak-pdp-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .samyak-pdp-controls-group {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
   }
 
   .samyak-pdp-floral-watermark {
@@ -637,13 +616,14 @@
     opacity: 0.35;
   }
 
+  h1.samyak-pdp-title,
   .samyak-pdp-title {
     font-family: var(--font-heading--family, 'Playfair Display', Georgia, serif);
-    font-size: clamp(21px, 2.1vw, 26px);
-    font-weight: 500;
+    font-size: clamp(26px, 2.7vw, 36px);
+    font-weight: 600 !important;
     color: #113B32;
-    line-height: 1.25;
-    margin: 0 0 6px 0;
+    line-height: 1.22;
+    margin: 0 0 14px 0;
     letter-spacing: 0.01em;
     position: relative;
     z-index: 1;
@@ -653,27 +633,29 @@
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 6px;
-    margin: 0 0 16px 0;
+    gap: 8px;
+    margin: 0 0 26px 0;
     position: relative;
     z-index: 1;
   }
 
   .samyak-pdp-current-price {
-    font-size: 22px;
+    font-size: clamp(26px, 2.4vw, 32px);
     font-weight: 700;
     color: #113B32;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
   }
 
   .samyak-pdp-price-unit {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: #6B7280;
     white-space: nowrap;
   }
 
   .samyak-pdp-compare-price {
-    font-size: 14px;
+    font-size: 16px;
     color: #9CA3AF;
     text-decoration: line-through;
     font-weight: 400;
@@ -685,7 +667,7 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    margin: 0 0 14px 0;
+    margin: 0;
   }
 
   .samyak-pdp-qty-label {
@@ -699,21 +681,23 @@
   .samyak-pdp-qty-pill {
     display: inline-flex;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
     border: 1px solid #E5E0D8;
     background: #FFFFFF;
     border-radius: 999px;
-    padding: 3px 12px;
+    padding: 5px 14px;
+    min-height: 38px;
+    box-sizing: border-box;
   }
 
   .samyak-qty-btn {
     background: transparent;
     border: none;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 600;
     color: #113B32;
     cursor: pointer;
-    padding: 0 2px;
+    padding: 2px 4px;
     line-height: 1;
     display: flex;
     align-items: center;
@@ -726,30 +710,45 @@
   }
 
   .samyak-qty-number {
-    font-size: 14px;
+    font-size: 14.5px;
     font-weight: 600;
     color: #113B32;
-    min-width: 14px;
+    min-width: 16px;
     text-align: center;
     user-select: none;
   }
 
-  /* Stock & Dispatch Status Row */
-  .samyak-pdp-stock-dispatch-row {
+  /* Stock Status Pill Badge */
+  .samyak-pdp-stock-row {
     display: flex;
     align-items: center;
-    gap: 18px;
-    margin: 0 0 18px 0;
-    font-size: 13px;
-    flex-wrap: wrap;
+    margin: 0;
   }
 
-  .samyak-pdp-stock-item {
-    display: flex;
+  .samyak-pdp-stock-badge {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    color: #16A34A;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
     font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    border: 1px solid transparent;
+    box-sizing: border-box;
+  }
+
+  .samyak-pdp-stock-badge.is-in-stock {
+    background: #ECFDF5;
+    border-color: #A7F3D0;
+    color: #15803D;
+  }
+
+  .samyak-pdp-stock-badge.is-out-of-stock {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #B91C1C;
   }
 
   .samyak-stock-dot {
@@ -765,37 +764,40 @@
     background-color: #DC2626;
   }
 
-  .samyak-pdp-dispatch-item {
+  /* Action Buttons: Row 1 (ADD TO CART + WISHLIST) + Row 2 (Full-Width BUY NOW) */
+  .samyak-pdp-actions {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #4B5563;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    margin: auto 0 18px 0;
   }
 
-  /* Action Buttons: ADD TO CART + BUY NOW Side-by-Side */
-  .samyak-pdp-actions {
+  .samyak-pdp-actions-row {
     display: flex;
     gap: 12px;
     width: 100%;
-    margin: 0 0 18px 0;
   }
 
   .samyak-pdp-btn-atc {
-    flex: 1;
-    height: 44px;
-    border-radius: 9px;
+    flex: 1 1 0%;
+    min-width: 0;
+    height: 52px;
+    border-radius: 10px;
     background: #113B32;
     color: #FFFFFF;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     border: none;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 8px;
+    padding: 0 14px;
+    white-space: nowrap;
     transition: all 0.25s ease;
     box-shadow: 0 4px 12px rgba(17, 59, 50, 0.15);
   }
@@ -812,24 +814,88 @@
     box-shadow: none;
   }
 
+  /* Higher specificity + overrides so global .samyak-wishlist-btn thumbnail rules never apply here */
+  #samyak-pdp-wishlist-btn.samyak-pdp-btn-wishlist {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 52px !important;
+    border-radius: 10px !important;
+    background: #FAF7F2 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #113B32 !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    border: 1.5px solid #113B32 !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 0 14px !important;
+    white-space: nowrap !important;
+    z-index: 1 !important;
+    transition: all 0.25s ease !important;
+    box-sizing: border-box !important;
+  }
+
+  #samyak-pdp-wishlist-btn.samyak-pdp-btn-wishlist::after {
+    content: none !important;
+  }
+
+  #samyak-pdp-wishlist-btn.samyak-pdp-btn-wishlist:hover {
+    background: #F1ECE3 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(17, 59, 50, 0.08) !important;
+  }
+
+  #samyak-pdp-wishlist-btn.samyak-pdp-btn-wishlist.is-active {
+    background: #FEF2F2 !important;
+    border-color: #E53E3E !important;
+    color: #B91C1C !important;
+  }
+
+  #samyak-pdp-wishlist-btn.samyak-pdp-btn-wishlist svg.samyak-pdp-heart-icon {
+    width: 17px !important;
+    height: 17px !important;
+    stroke: currentColor !important;
+    stroke-width: 2 !important;
+    fill: none !important;
+    transform: none !important;
+    flex-shrink: 0 !important;
+  }
+
+  #samyak-pdp-wishlist-btn.samyak-pdp-btn-wishlist.is-active svg.samyak-pdp-heart-icon {
+    fill: #E53E3E !important;
+    stroke: #E53E3E !important;
+  }
+
   .samyak-pdp-btn-buynow {
-    flex: 1;
-    height: 44px;
-    border-radius: 9px;
+    width: 100%;
+    height: 54px;
+    border-radius: 10px;
     background: #D4BA9E;
     color: #113B32;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     border: none;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 8px;
+    padding: 0 18px;
     transition: all 0.25s ease;
-    box-shadow: 0 4px 12px rgba(212, 186, 158, 0.25);
+    box-shadow: 0 4px 12px rgba(212, 186, 158, 0.28);
   }
 
   .samyak-pdp-btn-buynow:hover:not(:disabled) {
@@ -895,23 +961,58 @@
     font-weight: 500;
   }
 
-  /* Responsive Mobile Styling */
-  @media (max-width: 860px) {
+  /* Responsive Tablet & Mobile Styling */
+  @media (max-width: 900px) {
     .samyak-pdp-grid {
       grid-template-columns: 1fr;
-      max-width: 480px;
+      max-width: 540px;
       gap: 20px;
+      align-items: start;
+    }
+
+    .samyak-pdp-gallery-col,
+    .samyak-pdp-info-col,
+    .samyak-pdp-info-card {
+      height: auto;
+      min-height: 0;
+    }
+
+    .samyak-pdp-info-card {
+      padding: 24px 20px;
+      justify-content: flex-start;
+    }
+
+    .samyak-pdp-form {
+      flex: initial;
+      justify-content: flex-start;
+      gap: 18px;
     }
 
     .samyak-pdp-main-img-box {
       aspect-ratio: 1 / 1;
-      height: 380px;
+      height: auto;
+      max-height: 480px;
       min-height: 280px;
     }
 
     .samyak-pdp-actions {
-      flex-direction: column;
+      margin: 0 0 16px 0;
+    }
+
+    .samyak-pdp-actions-row {
       gap: 10px;
+    }
+
+    .samyak-pdp-btn-atc,
+    #samyak-pdp-wishlist-btn.samyak-pdp-btn-wishlist {
+      font-size: 12px !important;
+      height: 46px !important;
+      padding: 0 10px !important;
+      gap: 6px !important;
+    }
+
+    .samyak-pdp-btn-buynow {
+      height: 48px;
     }
 
     .samyak-pdp-trust-badges {
@@ -923,9 +1024,9 @@
 
   /* SECTION 3: About This Product */
   .samyak-pdp-about-section {
-    max-width: 960px;
+    max-width: 1040px;
     margin: clamp(48px, 6vw, 64px) auto 0;
-    padding: 0 16px;
+    padding: 0 20px;
     box-sizing: border-box;
   }
 
@@ -1072,23 +1173,8 @@
       padding: 16px 16px 8px;
     }
 
-    .samyak-pdp-grid {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
-      padding: 0 16px 40px;
-    }
-
-    .samyak-pdp-main-img-box {
-      height: clamp(380px, 95vw, 480px);
-      min-height: 360px;
-    }
-
     .samyak-pdp-gallery-sticky {
       position: static;
-    }
-
-    .samyak-pdp-title {
-      font-size: 26px;
     }
 
     .samyak-pdp-service-box {
@@ -1270,8 +1356,13 @@
 
           var stockStatus = document.getElementById('samyak-pdp-stock-status');
           if (stockStatus) {
+            var stockBadge = document.getElementById('samyak-pdp-stock-badge') || stockStatus.querySelector('.samyak-pdp-stock-badge');
             var stockDot = stockStatus.querySelector('.samyak-stock-dot');
             var stockText = document.getElementById('samyak-stock-text');
+            if (stockBadge) {
+              stockBadge.classList.toggle('is-in-stock', available);
+              stockBadge.classList.toggle('is-out-of-stock', !available);
+            }
             if (stockDot) {
               stockDot.classList.toggle('is-in-stock', available);
               stockDot.classList.toggle('is-out-of-stock', !available);
@@ -1874,15 +1965,23 @@
         if (exists) {
           wishlistBtn.classList.add('is-active');
           wishlistBtn.setAttribute('aria-pressed', 'true');
-          if (wishlistText) wishlistText.textContent = '✓ Saved in Wishlist';
+          if (wishlistText) wishlistText.textContent = 'Wishlisted';
         } else {
           wishlistBtn.classList.remove('is-active');
           wishlistBtn.setAttribute('aria-pressed', 'false');
-          if (wishlistText) wishlistText.textContent = 'Save to Wishlist';
+          if (wishlistText) wishlistText.textContent = 'Wishlist';
         }
       }
 
       updateState();
+
+      if (!window.__samyakPdpWlSyncBound) {
+        window.__samyakPdpWlSyncBound = true;
+        document.addEventListener('wishlist:updated', updateState);
+      }
+
+      if (window.__samyakWishlistInit || wishlistBtn.dataset.samyakWlBound === '1') return;
+      wishlistBtn.dataset.samyakWlBound = '1';
 
       wishlistBtn.addEventListener('click', function(e) {
         e.preventDefault();

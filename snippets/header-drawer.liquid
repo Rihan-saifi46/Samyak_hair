@@ -83,13 +83,13 @@
     >
       <!-- Swastik-Style Luxury Drawer Header -->
       <div class="samyak-drawer-header-bar">
-        <a href="{{ routes.root_url }}" class="samyak-drawer-logo-link" aria-label="Samyak Hair Accessories">
+        <a href="{{ routes.root_url }}" class="samyak-drawer-logo-link" aria-label="Samyak Hair Accessories Wholesale">
           <img
-            src="{{ 'samyak-logo-brand.jpg' | asset_url }}"
-            alt="SAMYAK HAIR ACCESSORIES"
+            src="{{ 'samyak-logo-wholesale.png' | asset_url }}"
+            alt="SAMYAK HAIR ACCESSORIES WHOLESALE"
             class="samyak-drawer-logo-img"
-            width="1024"
-            height="201"
+            width="1536"
+            height="1024"
             loading="eager"
           >
         </a>
@@ -821,8 +821,9 @@
   }
 
   .samyak-drawer-logo-img {
-    height: 34px;
+    height: 52px;
     width: auto;
+    max-width: 128px;
     object-fit: contain;
     display: block;
   }
