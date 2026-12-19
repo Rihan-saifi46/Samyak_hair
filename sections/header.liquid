@@ -290,9 +290,15 @@
     "@context": "http://schema.org",
     "@type": "Organization",
     "name": {{ shop.name | json }},
-    {% if settings.logo %}
-      "logo": {{ settings.logo | image_url: width: 500 | prepend: "https:" | json }},
-    {% endif %}
+    {%- liquid
+      assign ld_logo_url = 'samyak-logo.png' | asset_url
+      if settings.logo != blank
+        unless settings.logo contains 'Samyak_'
+          assign ld_logo_url = settings.logo | image_url: width: 500
+        endunless
+      endif
+    -%}
+    "logo": {{ ld_logo_url | prepend: "https:" | json }},
     "url": {{ request.origin | append: page.url | json }}
   }
 </script>

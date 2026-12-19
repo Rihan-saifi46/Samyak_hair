@@ -85,8 +85,8 @@
       <div class="samyak-drawer-header-bar">
         <a href="{{ routes.root_url }}" class="samyak-drawer-logo-link" aria-label="Samyak Hair Accessories Wholesale">
           <img
-            src="{{ 'samyak-logo-wholesale.png' | asset_url }}"
-            alt="SAMYAK HAIR ACCESSORIES WHOLESALE"
+            src="{{ 'samyak-logo.png' | asset_url }}"
+            alt="{{ shop.name | default: 'Samyak Wholesale Hair Accessories' | escape }}"
             class="samyak-drawer-logo-img"
             width="1536"
             height="1024"
@@ -821,9 +821,10 @@
   }
 
   .samyak-drawer-logo-img {
-    height: 52px;
+    height: 68px;
     width: auto;
-    max-width: 128px;
+    max-width: 160px;
+    aspect-ratio: 3 / 2;
     object-fit: contain;
     display: block;
   }

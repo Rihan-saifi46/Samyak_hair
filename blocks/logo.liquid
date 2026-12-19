@@ -3,13 +3,27 @@
 {% liquid
   assign block_settings = block.settings
   assign image = settings.logo
+  assign use_theme_logo_asset = false
 
   if block_settings.inverse and settings.logo_inverse
     assign image = settings.logo_inverse
+  elsif image == blank or image contains 'Samyak_Hair' or image contains 'Samyak_Wholesale'
+    assign use_theme_logo_asset = true
   endif
 %}
 
-{%- if image -%}
+{%- if use_theme_logo_asset -%}
+  {% capture logo_image %}
+    <img
+      src="{{ 'samyak-logo.png' | asset_url }}"
+      alt="{{ shop.name | escape }}"
+      width="1536"
+      height="1024"
+      class="logo-block__image"
+      style="aspect-ratio: 3 / 2; height: auto;"
+    >
+  {% endcapture %}
+{%- elsif image -%}
   {% capture logo_image %}
     {{-
       image
@@ -34,7 +48,9 @@
     {% if block_settings.unit == 'percent' %}
       --logo-width: {{ block_settings.percent_width }}%;
     {% else %}
-      {% if image %}
+      {% if use_theme_logo_asset %}
+        --logo-width: {{ 1536 | times: 1.00 | divided_by: 1024 | times: block_settings.pixel_height }}px;
+      {% elsif image %}
         --logo-width: {{ image.width | times: 1.00 | divided_by: image.height | times: block_settings.pixel_height }}px;
       {% else %}
         --logo-width: {{ shop.name.size | times: 0.65 }}em;
@@ -47,7 +63,9 @@
         --logo-width-mobile: {{ block_settings.percent_width_mobile }}%;
         --logo-height-mobile: auto;
       {% else %}
-        {% if image %}
+        {% if use_theme_logo_asset %}
+          --logo-width-mobile: {{ 1536 | times: 1.00 | divided_by: 1024 | times: block_settings.pixel_height_mobile }}px;
+        {% elsif image %}
           --logo-width-mobile: {{ image.width | times: 1.00 | divided_by: image.height | times: block_settings.pixel_height_mobile }}px;
           {% else %}
             --logo-width-mobile: {{ shop.name.size | times: 0.65 }}em;

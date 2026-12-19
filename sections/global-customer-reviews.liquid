@@ -1,0 +1,504 @@
+{% comment %}
+  Section contract: Global Customer Reviews.
+  Renders a single static, merchant-editable customer reviews section directly above the global footer.
+  When no approved review blocks have been populated yet, displays clearly identified placeholder cards
+  without fabricating customer names, star ratings, or testimonials.
+  @example
+  Rendered globally via {% section 'global-customer-reviews' %} in layout/theme.liquid.
+{% endcomment %}
+
+{%- liquid
+  assign heading_text = section.settings.heading | default: 'Customer Reviews'
+  assign eyebrow_text = section.settings.eyebrow | default: 'CUSTOMER STORIES'
+  assign subtitle_text = section.settings.subtitle
+
+  assign has_verified_blocks = false
+  for block in section.blocks
+    if block.settings.is_placeholder == false and block.settings.customer_name != blank and block.settings.review_text != blank
+      assign has_verified_blocks = true
+      break
+    endif
+  endfor
+
+  if subtitle_text == blank
+    if has_verified_blocks
+      assign subtitle_text = 'Feedback shared by our wholesale partners and boutique buyers'
+    else
+      assign subtitle_text = 'Verified customer review content pending — replace placeholders in Theme Editor with approved reviews'
+    endif
+  endif
+-%}
+
+<div
+  id="global-customer-reviews"
+  class="samyak-gcr-section"
+  aria-labelledby="samyak-gcr-heading-{{ section.id }}"
+  {{ section.shopify_attributes }}
+>
+  <div class="samyak-gcr-container">
+    <div class="samyak-gcr-header">
+      {%- if eyebrow_text != blank -%}
+        <span class="samyak-gcr-eyebrow">{{ eyebrow_text | escape }}</span>
+      {%- endif -%}
+
+      <div class="samyak-gcr-heading-row">
+        <span class="samyak-gcr-line" aria-hidden="true"></span>
+        <h2 class="samyak-gcr-title" id="samyak-gcr-heading-{{ section.id }}">
+          {{ heading_text | escape }}
+        </h2>
+        <span class="samyak-gcr-line" aria-hidden="true"></span>
+      </div>
+
+      {%- if subtitle_text != blank -%}
+        <p class="samyak-gcr-subtitle">{{ subtitle_text | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    <div
+      class="samyak-gcr-grid"
+      role="list"
+      aria-label="{{ heading_text | escape }}"
+    >
+      {%- if section.blocks.size > 0 -%}
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign is_placeholder = block.settings.is_placeholder
+            assign cust_name = block.settings.customer_name | strip
+            assign cust_meta = block.settings.customer_location | strip
+            assign rev_text = block.settings.review_text | strip
+            assign show_rating = block.settings.show_rating
+            assign rating_val = block.settings.rating | default: 0 | plus: 0
+            assign badge_text = block.settings.badge_text | strip
+
+            if cust_name == blank or rev_text == blank
+              assign is_placeholder = true
+            endif
+          -%}
+
+          <article
+            class="samyak-gcr-card{% if is_placeholder %} samyak-gcr-card--placeholder{% endif %}"
+            role="listitem"
+            {{ block.shopify_attributes }}
+          >
+            <div class="samyak-gcr-card-top">
+              {%- if is_placeholder == false and show_rating and rating_val > 0 -%}
+                <div
+                  class="samyak-gcr-stars"
+                  role="img"
+                  aria-label="Rated {{ rating_val }} out of 5 stars"
+                >
+                  {%- for i in (1..5) -%}
+                    {%- if i <= rating_val -%}
+                      <svg class="samyak-gcr-star samyak-gcr-star--filled" width="15" height="15" viewBox="0 0 24 24" fill="#C59B42" stroke="#C59B42" stroke-width="1.5" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    {%- else -%}
+                      <svg class="samyak-gcr-star" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D6D1C7" stroke-width="1.6" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </div>
+              {%- elsif is_placeholder -%}
+                <div class="samyak-gcr-stars samyak-gcr-stars--pending" aria-label="Rating pending verified review data">
+                  {%- for i in (1..5) -%}
+                    <svg class="samyak-gcr-star" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D6D1C7" stroke-width="1.6" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  {%- endfor -%}
+                </div>
+              {%- endif -%}
+
+              {%- if is_placeholder -%}
+                <span class="samyak-gcr-badge samyak-gcr-badge--placeholder">Placeholder</span>
+              {%- elsif badge_text != blank -%}
+                <span class="samyak-gcr-badge">{{ badge_text | escape }}</span>
+              {%- endif -%}
+            </div>
+
+            <blockquote class="samyak-gcr-quote">
+              {%- if is_placeholder -%}
+                {{ rev_text | default: 'Placeholder review slot — actual verified customer review text is required before publishing.' | escape }}
+              {%- else -%}
+                {{ rev_text | escape }}
+              {%- endif -%}
+            </blockquote>
+
+            <div class="samyak-gcr-author">
+              <div class="samyak-gcr-avatar" aria-hidden="true">
+                {%- if is_placeholder -%}
+                  ?
+                {%- else -%}
+                  {{ cust_name | slice: 0, 1 | upcase }}
+                {%- endif -%}
+              </div>
+              <div class="samyak-gcr-author-info">
+                <p class="samyak-gcr-author-name">
+                  {%- if is_placeholder -%}
+                    {{ cust_name | default: 'Verified Customer Name (Pending)' | escape }}
+                  {%- else -%}
+                    {{ cust_name | escape }}
+                  {%- endif -%}
+                </p>
+                {%- if cust_meta != blank -%}
+                  <p class="samyak-gcr-author-meta">{{ cust_meta | escape }}</p>
+                {%- elsif is_placeholder -%}
+                  <p class="samyak-gcr-author-meta">Approved review data required</p>
+                {%- endif -%}
+              </div>
+            </div>
+          </article>
+        {%- endfor -%}
+      {%- else -%}
+        {%- for slot in (1..3) -%}
+          <article
+            class="samyak-gcr-card samyak-gcr-card--placeholder"
+            role="listitem"
+            data-placeholder-slot="{{ slot }}"
+          >
+            <div class="samyak-gcr-card-top">
+              <div class="samyak-gcr-stars samyak-gcr-stars--pending" aria-label="Rating pending verified review data">
+                {%- for i in (1..5) -%}
+                  <svg class="samyak-gcr-star" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D6D1C7" stroke-width="1.6" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                {%- endfor -%}
+              </div>
+              <span class="samyak-gcr-badge samyak-gcr-badge--placeholder">Placeholder {{ slot }}</span>
+            </div>
+
+            <blockquote class="samyak-gcr-quote">
+              Verified customer review placeholder #{{ slot }}. Add an approved static review block in Theme Editor under Global Customer Reviews.
+            </blockquote>
+
+            <div class="samyak-gcr-author">
+              <div class="samyak-gcr-avatar" aria-hidden="true">?</div>
+              <div class="samyak-gcr-author-info">
+                <p class="samyak-gcr-author-name">Customer Name Pending</p>
+                <p class="samyak-gcr-author-meta">Genuine review data required</p>
+              </div>
+            </div>
+          </article>
+        {%- endfor -%}
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+{% stylesheet %}
+  .samyak-gcr-section {
+    background-color: #FAF8F5;
+    border-top: 1px solid #ECE8E1;
+    padding-block: clamp(44px, 5vw, 68px);
+    width: 100%;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .samyak-gcr-container {
+    max-width: var(--page-width, 1360px);
+    margin: 0 auto;
+    padding-inline: var(--page-margin, clamp(16px, 3.5vw, 40px));
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .samyak-gcr-header {
+    text-align: center;
+    max-width: 780px;
+    margin: 0 auto clamp(26px, 3.5vw, 38px);
+  }
+
+  .samyak-gcr-eyebrow {
+    display: inline-block;
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', sans-serif);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9E825C;
+    margin-bottom: 10px;
+  }
+
+  .samyak-gcr-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+  }
+
+  .samyak-gcr-line {
+    flex: 1 1 0%;
+    max-width: 160px;
+    height: 1px;
+    background-color: #C5A280;
+    opacity: 0.8;
+    display: inline-block;
+  }
+
+  .samyak-gcr-title {
+    font-family: var(--font-serif, 'Cormorant Garamond', 'Playfair Display', Georgia, serif);
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 500;
+    color: #113B32;
+    margin: 0;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+  }
+
+  .samyak-gcr-subtitle {
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', sans-serif);
+    font-size: 14px;
+    color: #5C615E;
+    margin: 10px auto 0;
+    line-height: 1.5;
+  }
+
+  .samyak-gcr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  .samyak-gcr-card {
+    background-color: #FFFFFF;
+    border: 1px solid #ECE8E1;
+    border-radius: 12px;
+    padding: 22px 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    box-sizing: border-box;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .samyak-gcr-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  }
+
+  .samyak-gcr-card--placeholder {
+    border-style: dashed;
+    border-color: #D8D1C5;
+    background-color: #FCFBF8;
+  }
+
+  .samyak-gcr-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 24px;
+  }
+
+  .samyak-gcr-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .samyak-gcr-badge {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', sans-serif);
+    font-size: 11px;
+    font-weight: 600;
+    color: #181A19;
+    background-color: #F1DBD5;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .samyak-gcr-badge--placeholder {
+    background-color: #EFECE4;
+    color: #5C615E;
+  }
+
+  .samyak-gcr-quote {
+    margin: 0;
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', sans-serif);
+    font-size: 14px;
+    line-height: 1.6;
+    color: #2D312E;
+    flex: 1 1 auto;
+    overflow-wrap: break-word;
+  }
+
+  .samyak-gcr-card--placeholder .samyak-gcr-quote {
+    color: #5C615E;
+  }
+
+  .samyak-gcr-author {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid #F0ECE4;
+    padding-top: 14px;
+    min-width: 0;
+  }
+
+  .samyak-gcr-avatar {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    background-color: #F1DBD5;
+    color: #113B32;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', sans-serif);
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .samyak-gcr-card--placeholder .samyak-gcr-avatar {
+    background-color: #EFECE4;
+    color: #5C615E;
+  }
+
+  .samyak-gcr-author-info {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .samyak-gcr-author-name {
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', sans-serif);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #113B32;
+    margin: 0;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+  }
+
+  .samyak-gcr-author-meta {
+    font-family: var(--font-body--family, 'Plus Jakarta Sans', sans-serif);
+    font-size: 12px;
+    color: #7A807C;
+    margin: 2px 0 0;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
+
+  @media screen and (max-width: 989px) {
+    .samyak-gcr-grid {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+    }
+
+    .samyak-gcr-card {
+      flex: 0 0 clamp(272px, 44vw, 340px);
+      scroll-snap-align: start;
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .samyak-gcr-heading-row {
+      gap: 12px;
+    }
+
+    .samyak-gcr-line {
+      max-width: 56px;
+    }
+
+    .samyak-gcr-card {
+      flex: 0 0 84%;
+      padding: 18px 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .samyak-gcr-card {
+      transition: none;
+    }
+    .samyak-gcr-card:hover {
+      transform: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Global Customer Reviews",
+  "tag": "section",
+  "class": "samyak-gcr-shopify-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow label",
+      "default": "CUSTOMER STORIES"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Customer Reviews"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "review",
+      "name": "Customer Review",
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "is_placeholder",
+          "label": "Mark as placeholder (awaiting verified data)",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "customer_name",
+          "label": "Customer name"
+        },
+        {
+          "type": "text",
+          "id": "customer_location",
+          "label": "Location or store name"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_rating",
+          "label": "Show verified star rating",
+          "default": false
+        },
+        {
+          "type": "range",
+          "id": "rating",
+          "label": "Star rating",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5,
+          "visible_if": "{{ block.settings.show_rating }}"
+        },
+        {
+          "type": "text",
+          "id": "badge_text",
+          "label": "Badge label",
+          "default": "Verified Buyer"
+        },
+        {
+          "type": "textarea",
+          "id": "review_text",
+          "label": "Review text"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

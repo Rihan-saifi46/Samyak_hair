@@ -43,12 +43,12 @@
 {% capture image %}
   {%- if block_settings.image contains 'Samyak_Wholesale' or block_settings.image contains 'Samyak_Hair' -%}
     <img
-      src="{{ 'samyak-logo-wholesale.png' | asset_url }}"
-      alt="{{ shop.name | default: 'Samyak Hair Accessories Wholesale' | escape }}"
+      src="{{ 'samyak-logo.png' | asset_url }}"
+      alt="{{ shop.name | default: 'Samyak Wholesale Hair Accessories' | escape }}"
       width="1536"
       height="1024"
       class="image-block__image samyak-footer-logo-img"
-      style="max-width: 180px; width: 100% !important; aspect-ratio: 1536 / 1024 !important; height: auto !important; object-fit: contain !important; display: block;"
+      style="max-width: 240px; width: 100% !important; aspect-ratio: 1536 / 1024 !important; height: auto !important; object-fit: contain !important; display: block;"
       loading="lazy"
     >
   {%- elsif block_settings.image -%}

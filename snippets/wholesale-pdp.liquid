@@ -9,6 +9,7 @@
   @param {product} product - The product object
   @param {string} section_id - The section id
   @param {object} settings - The section settings
+  @param {boolean} [enable_wholesale_moq] - Global theme setting flag for ₹2,000 minimum order enforcement
   @param {string} [additional_blocks] - Blocks captured from section
   @param {collection} [collection] - The active or parent collection object
 {%- enddoc -%}
@@ -1426,7 +1427,7 @@
 
     // Shared Wholesale Cart & Confirmed Stock Helpers (Used by both Add to Cart & Buy Now)
     var MOQ_THRESHOLD_PAISE = 200000;
-    var moqEnabled = {% if settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
+    var moqEnabled = {% if enable_wholesale_moq == false or settings.enable_wholesale_moq == false %}false{% else %}true{% endif %};
     var OOS_MESSAGE = 'Sorry, this product is currently out of stock and could not be added to your cart.';
 
     function pieceLabel(n) {

@@ -17,11 +17,11 @@
       <link
         rel="icon"
         type="image/png"
-        href="{{ 'samyak-logo-wholesale.png' | asset_url }}"
+        href="{{ 'samyak-logo.png' | asset_url }}"
       >
       <link
         rel="apple-touch-icon"
-        href="{{ 'samyak-logo-wholesale.png' | asset_url }}"
+        href="{{ 'samyak-logo.png' | asset_url }}"
       >
     {%- endif -%}
 
@@ -178,6 +178,8 @@
       >
         {{ content_for_layout }}
       </main>
+
+      {% section 'global-customer-reviews' %}
 
       <footer>
         {% sections 'footer-group' %}
