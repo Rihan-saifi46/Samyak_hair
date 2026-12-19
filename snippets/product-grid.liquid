@@ -260,11 +260,12 @@
     }
   }
 
-  /* When vertical filter sidebar is active on desktop, adjust to clean 3 columns */
+  /* Keep 4 equal-width columns per row on desktop even with vertical filter sidebar */
   @media screen and (min-width: 1024px) {
     .collection-wrapper:has(.facets--vertical) .product-grid,
     .collection-wrapper:has(.facets--vertical) .product-grid-container .product-grid:not([product-grid-view='zoom-out']) {
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 20px 14px !important;
     }
   }
 

@@ -156,7 +156,9 @@ header-component {
 }
 
 @media screen and (max-width: 749px) {
-  html, body {
+
+  html,
+  body {
     overflow-x: clip !important;
     max-width: 100% !important;
     width: 100% !important;
@@ -312,12 +314,12 @@ header-component {
   transition: right 0.25s ease;
 }
 
-.samyak-hnav-li:hover > .samyak-hnav-a,
+.samyak-hnav-li:hover>.samyak-hnav-a,
 .samyak-hnav-a.is-active {
   color: #113B32;
 }
 
-.samyak-hnav-li:hover > .samyak-hnav-a:after,
+.samyak-hnav-li:hover>.samyak-hnav-a:after,
 .samyak-hnav-a.is-active:after {
   right: 0;
 }
@@ -732,13 +734,16 @@ header-component {
     min-height: 540px;
     padding: 60px 0 80px;
   }
+
   .hl-photo {
     width: 100%;
     opacity: 0.35;
   }
+
   .hl-fade {
     background: linear-gradient(180deg, var(--hl-bg) 0%, rgba(76, 6, 14, 0.8) 100%);
   }
+
   .hl-copy {
     position: relative;
     top: auto;
@@ -746,6 +751,7 @@ header-component {
     width: 100%;
     padding-inline: var(--hl-x);
   }
+
   .hl-piece {
     display: none;
   }
@@ -897,7 +903,7 @@ header-component {
   z-index: 1;
   pointer-events: none;
   background: linear-gradient(to top, var(--cw-bg, #0B0A09) 0%, rgba(11, 10, 9, 0.75) 25%, transparent 55%),
-              linear-gradient(to bottom, rgba(11, 10, 9, 0.5) 0%, transparent 20%);
+    linear-gradient(to bottom, rgba(11, 10, 9, 0.5) 0%, transparent 20%);
 }
 
 .cw-frame {
@@ -987,10 +993,12 @@ header-component {
   .cw-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .cw-lead {
     grid-column: span 2;
     aspect-ratio: 4 / 3;
   }
+
   .cw-card {
     grid-column: span 1;
   }
@@ -1270,12 +1278,15 @@ header-component {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
+
   .card-body {
     padding: 10px;
   }
+
   .card h3 {
     font-size: 12px;
   }
+
   .btn-cart {
     height: 38px;
     font-size: 12px;
@@ -1722,6 +1733,7 @@ header-component {
   .tj-in {
     grid-template-columns: 1fr;
   }
+
   .tj-steps {
     grid-template-columns: 1fr;
   }
@@ -1886,7 +1898,8 @@ header-component {
   transition: border-color .2s, color .2s;
 }
 
-.qa-pm:before, .qa-pm:after {
+.qa-pm:before,
+.qa-pm:after {
   content: "";
   position: absolute;
   background: currentColor;
@@ -2092,14 +2105,19 @@ footer.site {
 }
 
 .product-card .card-gallery {
-  aspect-ratio: 4 / 5 !important;
   position: relative !important;
   overflow: hidden !important;
   border-radius: 12px 12px 0 0 !important;
-  background: #EFECE4 !important;
+  background: #F4F1EA !important;
+  border-bottom: 1px solid #EBE6DC !important;
   width: 100% !important;
+  aspect-ratio: 3 / 4 !important;
   margin: 0 !important;
+  padding: 0 !important;
   flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 .product-card .product-media-container,
@@ -2114,8 +2132,8 @@ footer.site {
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
-  object-position: center !important;
-  transition: transform 0.45s ease !important;
+  object-position: center center !important;
+  transition: transform 0.35s ease !important;
 }
 
 .product-card:hover .card-gallery img,
@@ -2194,35 +2212,41 @@ footer.site {
 /* Image Frame inside Card Wrapper */
 .product-card .card-gallery {
   width: 100% !important;
+  aspect-ratio: 3 / 4 !important;
   position: relative !important;
   overflow: hidden !important;
   border-top-left-radius: 8px !important;
   border-top-right-radius: 8px !important;
   margin: 0 !important;
   padding: 0 !important;
-  display: block !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   box-sizing: border-box !important;
-  background: #FAF8F5 !important;
+  background: #F4F1EA !important;
+  border-bottom: 1px solid #EBE6DC !important;
 }
 
-.product-card .product-media-container,
-.product-card .card-gallery > a > .product-media-container,
+.product-card .product-media-container:not([hidden]),
+.product-card .card-gallery>a>.product-media-container:not([hidden]),
 .product-card .card-gallery a.contents,
-.product-card .card-gallery .slideshow,
-.product-card .card-gallery .slideshow__viewport,
-.product-card .card-gallery .slideshow__slide {
+.product-card .card-gallery .slideshow__slide:not([hidden]),
+.product-card .card-gallery .product-media {
   width: 100% !important;
   height: 100% !important;
   min-height: 100% !important;
   max-height: 100% !important;
+  aspect-ratio: auto !important;
   margin: 0 !important;
   padding: 0 !important;
-  display: block !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
 
-/* Product Image in Image Frame (full-bleed edge-to-edge cover, zero padding, 1.03 scale hover) */
+/* Product Image in Image Frame (3:4 full-bleed matching standardized catalog) */
 .product-card .card-gallery img,
 .product-card .product-media-container img,
 .product-card .product-media__image {
@@ -2230,16 +2254,17 @@ footer.site {
   height: 100% !important;
   max-width: 100% !important;
   max-height: 100% !important;
+  aspect-ratio: auto !important;
   object-fit: cover !important;
-  object-position: center !important;
+  object-position: center center !important;
   padding: 0 !important;
   margin: 0 !important;
   border: none !important;
   display: block !important;
-  transition: transform 0.45s ease !important;
+  transition: transform 0.35s ease !important;
 }
 
-/* Larger Hero feature cards (Products 3 & 12) naturally display edge-to-edge product imagery */
+/* Larger Hero feature cards (Products 3 & 12) */
 .product-grid__item--bento-hero-right .card-gallery img,
 .product-grid__item--bento-hero-left .card-gallery img,
 .product-grid:not([product-grid-view='zoom-out']) .product-grid__item:nth-child(15n + 3) .card-gallery img,
@@ -2248,7 +2273,7 @@ footer.site {
   padding: 0 !important;
 }
 
-/* Horizontal wide cards (Products 4, 10, 15) edge-to-edge cover */
+/* Horizontal wide cards (Products 4, 10, 15) */
 .product-grid__item--bento-wide-left .card-gallery img,
 .product-grid__item--bento-wide-center .card-gallery img,
 .product-grid__item--bento-wide-right .card-gallery img,
@@ -2320,7 +2345,7 @@ footer.site {
 .product-card h3.product-title,
 .product-card a[ref="productTitleLink"],
 .product-card a.contents.user-select-text,
-.product-card .product-card__content > a[ref="productTitleLink"],
+.product-card .product-card__content>a[ref="productTitleLink"],
 .product-card .product-grid-view-zoom-out--details {
   display: flex !important;
   flex-direction: column !important;
@@ -2457,8 +2482,16 @@ footer.site {
 
 
 /* Samyak Wholesale Product Details Page (PDP) Root Styles */
-body:has(.samyak-pdp-wrapper), body.template-product { background-color: #F7F5EE !important; }
-.samyak-pdp-wrapper { background-color: #F7F5EE; width: 100%; min-height: 100vh; }
+body:has(.samyak-pdp-wrapper),
+body.template-product {
+  background-color: #F7F5EE !important;
+}
+
+.samyak-pdp-wrapper {
+  background-color: #F7F5EE;
+  width: 100%;
+  min-height: 100vh;
+}
 
 /* ==========================================================================
    SANKI.ONLINE QUIET EDITORIAL LUXURY GLOBAL COLOR & TYPOGRAPHY OVERRIDES
@@ -2475,7 +2508,12 @@ body,
 }
 
 /* Headings: Editorial Display Serif */
-h1, h2, h3, .h1, .h2, .h3,
+h1,
+h2,
+h3,
+.h1,
+.h2,
+.h3,
 .hero-heading,
 .section-heading,
 .editorial-headline {
@@ -2486,7 +2524,12 @@ h1, h2, h3, .h1, .h2, .h3,
   color: #181A19;
 }
 
-h1 em, h2 em, h3 em, .h1 em, .h2 em, .h3 em {
+h1 em,
+h2 em,
+h3 em,
+.h1 em,
+.h2 em,
+.h3 em {
   font-family: var(--font-serif) !important;
   font-style: italic !important;
   color: #9E825C !important;
@@ -2569,7 +2612,9 @@ button.samyak-hdr-search-btn:hover {
 }
 
 /* Hairline Dividers */
-hr, .divider, .section-divider {
+hr,
+.divider,
+.section-divider {
   border-color: #E4E0D6 !important;
 }
 
@@ -2683,6 +2728,3 @@ button.samyak-drawer-close-btn,
   box-shadow: none !important;
   color: #113B32 !important;
 }
-
-
-

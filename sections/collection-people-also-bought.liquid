@@ -235,16 +235,18 @@
         gap: 16px 12px;
       }
 
-      /* Scoped Mobile Card Scaling: +15% height proportional to desktop/tablet cards */
+      /* Scoped Mobile Card Scaling: Match storefront equal-height cards */
       .samyak-pab-section .product-card {
-        min-height: 398px !important;
+        min-height: 0 !important;
         height: 100% !important;
       }
       .samyak-pab-section .product-card .card-gallery {
-        min-height: 225px !important;
-        max-height: 265px !important;
+        aspect-ratio: 3 / 4 !important;
+        min-height: 0 !important;
+        max-height: none !important;
         height: auto !important;
-        aspect-ratio: 1 / 1.32 !important;
+        flex: 0 0 auto !important;
+        padding: 0 !important;
       }
       .samyak-pab-section .product-card .product-info-wrap {
         min-height: auto !important;

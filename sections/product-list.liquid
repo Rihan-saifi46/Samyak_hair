@@ -32,12 +32,13 @@
   {% liquid
     assign active_collection = section.settings.collection
     assign collection_handle_down = active_collection.handle | default: '' | downcase
+    assign list_mode = section.settings.list_mode | default: 'auto'
     assign is_best_selling_sec = false
     assign is_new_arrival_sec = false
 
-    if collection_handle_down contains 'best'
+    if list_mode == 'best_sellers' or collection_handle_down contains 'best' or section.id contains 'FQ6CgE'
       assign is_best_selling_sec = true
-    elsif collection_handle_down contains 'new'
+    elsif list_mode == 'new_arrivals' or collection_handle_down contains 'new' or section.id contains 'EaYijr'
       assign is_new_arrival_sec = true
     endif
 
@@ -65,21 +66,58 @@
       endif
     endif
 
-    if active_collection == blank
-      assign active_collection = collections['all']
+    assign excluded_ids = ','
+    assign exclude_handle = section.settings.exclude_collection_handle | strip
+    if exclude_handle != blank and collections[exclude_handle] != blank
+      for ex_prod in collections[exclude_handle].products
+        assign ex_id_str = ex_prod.id | append: ','
+        assign excluded_ids = excluded_ids | append: ex_id_str
+      endfor
+    endif
+
+    if is_new_arrival_sec
+      assign best_col = collections['best-sellers']
+      if best_col == blank or best_col.products_count == 0
+        assign best_col = collections['best-seller']
+      endif
+      assign best_excluded_count = 0
+      if best_col != blank and best_col.products_count > 0
+        for b_prod in best_col.products
+          if best_excluded_count >= max_items
+            break
+          endif
+          assign b_id_str = ',' | append: b_prod.id | append: ','
+          unless excluded_ids contains b_id_str
+            assign excluded_ids = excluded_ids | append: b_prod.id | append: ','
+            assign best_excluded_count = best_excluded_count | plus: 1
+          endunless
+        endfor
+      endif
+      if best_excluded_count < max_items
+        for fallback_b_prod in collections['all'].products
+          if best_excluded_count >= max_items
+            break
+          endif
+          assign fb_id_str = ',' | append: fallback_b_prod.id | append: ','
+          unless excluded_ids contains fb_id_str
+            assign excluded_ids = excluded_ids | append: fallback_b_prod.id | append: ','
+            assign best_excluded_count = best_excluded_count | plus: 1
+          endunless
+        endfor
+      endif
     endif
   %}
 
   {% capture list_items %}
     {% assign item_count = 0 %}
-    {% assign rendered_ids = '' %}
+    {% assign rendered_ids = ',' %}
 
     {% if active_collection != blank and active_collection.products_count > 0 %}
       {% for product in active_collection.products %}
         {% if item_count >= max_items %}{% break %}{% endif %}
-        {% assign p_id_str = product.id | append: ',' %}
-        {% unless rendered_ids contains p_id_str %}
-          {% assign rendered_ids = rendered_ids | append: p_id_str %}
+        {% assign p_id_token = ',' | append: product.id | append: ',' %}
+        {% unless rendered_ids contains p_id_token or excluded_ids contains p_id_token %}
+          {% assign rendered_ids = rendered_ids | append: product.id | append: ',' %}
           {% if item_count > 0 %}<!--@list/split-->{% endif %}
           <div class="resource-list__item">
             {% content_for 'block',
@@ -91,83 +129,48 @@
           </div>
           {% assign item_count = item_count | plus: 1 %}
         {% endunless %}
-      {% endfor %}
-    {% elsif is_best_selling_sec %}
-      {% for prod in collections['all'].products %}
-        {% if item_count >= max_items %}{% break %}{% endif %}
-        {% assign has_best_tag = false %}
-        {% for t in prod.tags %}
-          {% assign t_down = t | downcase | strip %}
-          {% if t_down == 'best-seller' or t_down == 'bestseller' or t_down == 'best seller' or t_down == 'best-sellers' %}
-            {% assign has_best_tag = true %}
-            {% break %}
-          {% endif %}
-        {% endfor %}
-        {% if has_best_tag %}
-          {% assign p_id_str = prod.id | append: ',' %}
-          {% unless rendered_ids contains p_id_str %}
-            {% assign rendered_ids = rendered_ids | append: p_id_str %}
-            {% if item_count > 0 %}<!--@list/split-->{% endif %}
-            <div class="resource-list__item">
-              {% content_for 'block',
-                type: '_product-card',
-                id: 'static-product-card',
-                closest.product: prod,
-                product_view_context: 'collection'
-              %}
-            </div>
-            {% assign item_count = item_count | plus: 1 %}
-          {% endunless %}
-        {% endif %}
-      {% endfor %}
-    {% elsif is_new_arrival_sec %}
-      {% for prod in collections['all'].products %}
-        {% if item_count >= max_items %}{% break %}{% endif %}
-        {% assign has_new_tag = false %}
-        {% for t in prod.tags %}
-          {% assign t_down = t | downcase | strip %}
-          {% if t_down == 'new-arrival' or t_down == 'newarrival' or t_down == 'new arrival' or t_down == 'new-arrivals' %}
-            {% assign has_new_tag = true %}
-            {% break %}
-          {% endif %}
-        {% endfor %}
-        {% if has_new_tag %}
-          {% assign p_id_str = prod.id | append: ',' %}
-          {% unless rendered_ids contains p_id_str %}
-            {% assign rendered_ids = rendered_ids | append: p_id_str %}
-            {% if item_count > 0 %}<!--@list/split-->{% endif %}
-            <div class="resource-list__item">
-              {% content_for 'block',
-                type: '_product-card',
-                id: 'static-product-card',
-                closest.product: prod,
-                product_view_context: 'collection'
-              %}
-            </div>
-            {% assign item_count = item_count | plus: 1 %}
-          {% endunless %}
-        {% endif %}
       {% endfor %}
     {% endif %}
 
-    {% if active_collection != blank and item_count < max_items %}
-      {% for product in active_collection.products %}
+    {% if is_best_selling_sec and item_count < max_items %}
+      {% for prod in collections['all'].products %}
         {% if item_count >= max_items %}{% break %}{% endif %}
-        {% assign p_id_str = product.id | append: ',' %}
-        {% unless rendered_ids contains p_id_str %}
-          {% assign rendered_ids = rendered_ids | append: p_id_str %}
+        {% assign p_id_token = ',' | append: prod.id | append: ',' %}
+        {% unless rendered_ids contains p_id_token or excluded_ids contains p_id_token %}
+          {% assign rendered_ids = rendered_ids | append: prod.id | append: ',' %}
           {% if item_count > 0 %}<!--@list/split-->{% endif %}
           <div class="resource-list__item">
             {% content_for 'block',
               type: '_product-card',
               id: 'static-product-card',
-              closest.product: product,
+              closest.product: prod,
               product_view_context: 'collection'
             %}
           </div>
           {% assign item_count = item_count | plus: 1 %}
         {% endunless %}
       {% endfor %}
+    {% elsif is_new_arrival_sec and item_count < max_items %}
+      {% paginate collections['all'].products by 250 %}
+        {% assign newest_products = collections['all'].products | sort: 'published_at' | reverse %}
+        {% for prod in newest_products %}
+          {% if item_count >= max_items %}{% break %}{% endif %}
+          {% assign p_id_token = ',' | append: prod.id | append: ',' %}
+          {% unless rendered_ids contains p_id_token or excluded_ids contains p_id_token %}
+            {% assign rendered_ids = rendered_ids | append: prod.id | append: ',' %}
+            {% if item_count > 0 %}<!--@list/split-->{% endif %}
+            <div class="resource-list__item">
+              {% content_for 'block',
+                type: '_product-card',
+                id: 'static-product-card',
+                closest.product: prod,
+                product_view_context: 'collection'
+              %}
+            </div>
+            {% assign item_count = item_count | plus: 1 %}
+          {% endunless %}
+        {% endfor %}
+      {% endpaginate %}
     {% endif %}
 
     {% if item_count == 0 %}
@@ -225,6 +228,31 @@
       "type": "collection",
       "id": "collection",
       "label": "t:settings.collection"
+    },
+    {
+      "type": "select",
+      "id": "list_mode",
+      "label": "Collection merchandising mode",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Standard collection"
+        },
+        {
+          "value": "best_sellers",
+          "label": "Best sellers"
+        },
+        {
+          "value": "new_arrivals",
+          "label": "New arrivals (exclude best sellers)"
+        }
+      ],
+      "default": "auto"
+    },
+    {
+      "type": "text",
+      "id": "exclude_collection_handle",
+      "label": "Exclude collection handle"
     },
     {
       "type": "select",
